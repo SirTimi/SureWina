@@ -334,10 +334,29 @@ describe('Products: 4 daily categories, 3 jackpot stages, jackpot item prizes', 
     expect(plan.tiers[0]).toMatchObject({ itemPrize: true, prizeDescription: 'Toyota Corolla or ₦3,500,000 cash', prizePerWinnerNgn: 3_500_000 });
   });
 
-  it('an item stage must name the item, and daily categories are cash only', () => {
+  it('an item prize must name the item, in jackpot stages and pool categories alike', () => {
     expect(validatePrizeConfig({ model: 'STAGES', tiers: [{ tierNo: 1, name: 'Jackpot', active: true, winnerCount: 1, prizePerWinnerNgn: 1000, itemPrize: true }] }))
       .toEqual(['Tier 1: name the item (the prize amount is its cash value)']);
-    const itemDaily = four.map((t, i) => (i === 0 ? { ...t, itemPrize: true, prizeDescription: 'Phone' } : t));
-    expect(validatePrizeConfig({ model: 'POOL', payoutBp: 5000, minimumNgn: 0, tiers: itemDaily })).toEqual(['Tier 1: daily prize categories are cash only']);
+    const unnamed = four.map((t, i) => (i === 0 ? { ...t, itemPrize: true, prizeDescription: '  ' } : t));
+    expect(validatePrizeConfig({ model: 'POOL', payoutBp: 5000, minimumNgn: 0, tiers: unnamed }))
+      .toEqual(['Tier 1: name the item (the prize amount is its cash value)']);
+    const itemDaily = four.map((t, i) => (i === 0 ? { ...t, itemPrize: true, prizeDescription: 'Household item' } : t));
+    expect(validatePrizeConfig({ model: 'POOL', payoutBp: 5000, minimumNgn: 0, tiers: itemDaily })).toEqual([]);
+  });
+
+  it('pool categories can be "item worth X or the cash equivalent", and winners still scale with the pool', () => {
+    // Sure Classic style: Gold 90x, Silver 60x, Bronze 30x a ₦100 ticket.
+    const tiers = [
+      { tierNo: 1, name: 'Gold', active: true, allocationBp: 2000, prizePerWinnerNgn: 9_000, prizeDescription: 'Item worth ₦9,000', itemPrize: true },
+      { tierNo: 2, name: 'Silver', active: true, allocationBp: 3000, prizePerWinnerNgn: 6_000, prizeDescription: 'Item worth ₦6,000', itemPrize: true },
+      { tierNo: 3, name: 'Bronze', active: true, allocationBp: 5000, prizePerWinnerNgn: 3_000, prizeDescription: 'Item worth ₦3,000', itemPrize: true },
+    ];
+    const config = { model: 'POOL' as const, payoutBp: 5000, minimumNgn: 0, tiers };
+    expect(validatePrizeConfig(config)).toEqual([]);
+    const small = planPrizes(config, 200_000);
+    const large = planPrizes(config, 2_000_000);
+    expect(small.tiers[0]).toMatchObject({ itemPrize: true, prizeDescription: 'Item worth ₦9,000 or ₦9,000 cash', winners: 2 });
+    expect(large.tiers.map((t) => t.winners)).toEqual([22, 50, 166]);
+    expect(large.totalWinners).toBeGreaterThan(small.totalWinners);
   });
 });

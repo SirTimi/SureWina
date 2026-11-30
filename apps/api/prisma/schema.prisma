@@ -522,9 +522,10 @@ model DrawPrizeTier {
 
   prizePerWinnerNgn Int     @map("prize_per_winner_ngn")
   prizeDescription  String? @map("prize_description") @db.VarChar(200)
-  // Jackpot only: the prize is an item (prizeDescription), and
-  // prizePerWinnerNgn is its cash value. The winner chooses item or cash
-  // within the claim period; cash if they do not choose.
+  // The prize is an item (prizeDescription), and prizePerWinnerNgn is its
+  // cash value: "item worth X or the cash equivalent". Pool categories and
+  // jackpot stages. The winner chooses item or cash within the claim
+  // period; cash if they do not choose.
   itemPrize         Boolean @default(false) @map("item_prize")
 
   createdAt DateTime @default(now()) @map("created_at")

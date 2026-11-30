@@ -724,6 +724,9 @@ export interface AdminProductTerms {
   poolPayoutBp?: number | null;
   poolMinimumNgn?: number | null;
   poolRevenueBasis?: AdminPoolRevenueBasis | null;
+  // Daily: always POOL. Jackpot (weekend): POOL (winners grow with players)
+  // or STAGES. Absent on a change: the product keeps its current model.
+  prizeModel?: 'POOL' | 'STAGES';
   tiers: AdminPrizeTier[];
 }
 

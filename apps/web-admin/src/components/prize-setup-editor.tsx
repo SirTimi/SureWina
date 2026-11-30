@@ -25,7 +25,8 @@ export type TierForm = {
   winners: string;
   prize: string;
   description: string;
-  // Jackpot stages: the prize is the item in description; prize is its cash value.
+  // Item or cash equivalent: the prize is the item in description; prize is
+  // its cash value. Pool categories and jackpot stages.
   item: boolean;
 };
 
@@ -112,9 +113,9 @@ export function prizeSetupPayload(form: PrizeSetupForm): { payload: AdminPrizeSe
       active: t.active,
       prizePerWinnerNgn: prize ?? 0,
       prizeDescription: t.description.trim() || null,
-      ...(form.model === 'STAGES' ? { itemPrize: t.item } : {}),
+      itemPrize: t.item,
     };
-    if (form.model === 'STAGES' && t.active && t.item && !t.description.trim()) {
+    if (t.active && t.item && !t.description.trim()) {
       errors.push(`${label(form.model, t.tierNo)}: name the item; the prize amount is its cash value`);
     }
     if (form.model === 'POOL') {
@@ -156,16 +157,18 @@ export function PrizeSetupEditor({
   drawId,
   ticketPriceNgn,
   locked,
-  fixedModel,
+  models,
 }: {
   value: PrizeSetupForm;
   onChange: (next: PrizeSetupForm) => void;
   drawId?: string;
   ticketPriceNgn: number;
   locked?: boolean;
-  // Products: the model follows the product (daily pool or jackpot stages).
-  fixedModel?: boolean;
+  // The prize models that may be chosen. Products: daily is pool only; a
+  // jackpot (weekend) product is pool or stages. Absent: all three.
+  models?: AdminPrizeModel[];
 }) {
+  const choices = models ?? (['SINGLE', 'POOL', 'STAGES'] as AdminPrizeModel[]);
   const set = (patch: Partial<PrizeSetupForm>) => onChange({ ...value, ...patch });
   const setTier = (tierNo: number, patch: Partial<TierForm>) =>
     onChange({ ...value, tiers: value.tiers.map((t) => (t.tierNo === tierNo ? { ...t, ...patch } : t)) });
@@ -183,17 +186,17 @@ export function PrizeSetupEditor({
         </div>
       )}
 
-      {!fixedModel && (
+      {choices.length > 1 && (
       <div>
         <label className="mb-1.5 block text-sm font-bold text-[#0B1220]">How prizes work</label>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {(
             [
               ['SINGLE', 'Single prize', 'One winner wins the prize value'],
-              ['POOL', 'Prize pool', 'A share of sales, split into categories'],
-              ['STAGES', 'Jackpot stages', 'Main jackpot plus consolation stages'],
+              ['POOL', 'Prize pool', 'A share of sales; winners grow as more people play'],
+              ['STAGES', 'Jackpot stages', 'A set number of winners per stage'],
             ] as [AdminPrizeModel, string, string][]
-          ).map(([m, title, hint]) => (
+          ).filter(([m]) => choices.includes(m)).map(([m, title, hint]) => (
             <button
               key={m}
               type="button"
@@ -255,9 +258,9 @@ export function PrizeSetupEditor({
                 <th className="px-3 py-2">On</th>
                 <th className="px-3 py-2">{value.model === 'POOL' ? 'Category' : 'Stage'}</th>
                 <th className="px-3 py-2">{value.model === 'POOL' ? 'Share of pool (%)' : 'Winners'}</th>
-                <th className="px-3 py-2">{value.model === 'STAGES' ? 'Prize or cash value (₦)' : 'Prize per winner (₦)'}</th>
-                {value.model === 'STAGES' && <th className="px-3 py-2">Item</th>}
-                <th className="px-3 py-2">{value.model === 'STAGES' ? 'Item name / prize shown' : 'Prize shown (optional)'}</th>
+                <th className="px-3 py-2">{value.model === 'STAGES' ? 'Prize or cash value (₦)' : 'Prize or cash value per winner (₦)'}</th>
+                <th className="px-3 py-2" title="Item worth this amount, or the cash equivalent">Item</th>
+                <th className="px-3 py-2">Item name / prize shown</th>
               </tr>
             </thead>
             <tbody>
@@ -310,25 +313,26 @@ export function PrizeSetupEditor({
                       onChange={(e) => setTier(t.tierNo, { prize: e.target.value })}
                       className={inputClass}
                     />
-                    <span className="mt-1 block text-xs text-slate-400">{formatOrBlank(t.prize)}</span>
+                    <span className="mt-1 block text-xs text-slate-400">
+                      {formatOrBlank(t.prize)}
+                      {timesPrice(t.prize, ticketPriceNgn)}
+                    </span>
                   </td>
-                  {value.model === 'STAGES' && (
-                    <td className="px-3 py-2">
-                      <input
-                        type="checkbox"
-                        aria-label={`${label(value.model, t.tierNo)} is an item prize`}
-                        disabled={locked || !t.active}
-                        checked={t.item}
-                        onChange={(e) => setTier(t.tierNo, { item: e.target.checked })}
-                        className="mt-3 h-4 w-4"
-                      />
-                    </td>
-                  )}
+                  <td className="px-3 py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`${label(value.model, t.tierNo)} is an item prize`}
+                      disabled={locked || !t.active}
+                      checked={t.item}
+                      onChange={(e) => setTier(t.tierNo, { item: e.target.checked })}
+                      className="mt-3 h-4 w-4"
+                    />
+                  </td>
                   <td className="px-3 py-2">
                     <input
                       disabled={locked}
                       maxLength={200}
-                      placeholder={value.model === 'STAGES' && t.item ? 'e.g. Toyota Corolla' : 'e.g. ₦50,000 cash'}
+                      placeholder={t.item ? 'e.g. Electric bike, or Item worth ₦9,000' : 'e.g. ₦50,000 cash'}
                       value={t.description}
                       onChange={(e) => setTier(t.tierNo, { description: e.target.value })}
                       className={inputClass}
@@ -557,6 +561,14 @@ function wholeNaira(text: string): number | null {
   const t = text.replace(/[,\s₦]/g, '');
   if (!/^\d{1,12}$/.test(t)) return null;
   return Number(t);
+}
+
+// "· 90× ticket price" under a prize, so "Gold = 90x the ticket" is easy to enter.
+function timesPrice(prize: string, ticketPriceNgn: number): string {
+  const n = /^\d{1,12}$/.test(prize.trim()) ? Number(prize.trim()) : NaN;
+  if (!Number.isFinite(n) || n < 1 || !(ticketPriceNgn > 0)) return '';
+  const x = n / ticketPriceNgn;
+  return ` · ${Number.isInteger(x) ? x : x.toFixed(1)}× ticket price`;
 }
 
 function formatOrBlank(text: string): string | undefined {

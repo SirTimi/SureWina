@@ -93,3 +93,13 @@ Uncollected prizes** (`GET /admin/finance/uncollected-prizes`).
 - WHT rate and threshold (code default 5%, no threshold) — tax adviser.
 - Jackpot stage prizes, and whether jackpot winners share the jackpot.
 - Regulator approval and RNG certification (blocks go-live, not the build).
+
+## Item or cash equivalent (2026-11-30)
+
+Following the licence-renewal guidance, SureWina presents every prize as **an item worth a stated amount, or the cash equivalent**.
+
+- Any pool category or jackpot stage can be marked **Item**: the prize shown names the item (for example "Electric bike" or "Item worth ₦9,000") and the prize amount is its cash value. The item must be named.
+- Winners still choose item or cash within the claim period; cash if they do not choose.
+- The prize editor shows each prize as a multiple of the ticket price ("· 90× ticket price"), so "Gold = 90× the ticket" is entered directly.
+- **Weekend (jackpot) products choose their prize model**: a prize pool (winners grow as more people play) or fixed stages. Daily products are always a pool. A change that does not mention the model keeps the current one; existing jackpot products stay as stages until changed and approved.
+- Bug fixed on the way: a pool plan always reported `itemPrize: false`; it now carries the category's setting.

@@ -28,6 +28,9 @@ export type ProductTerms = {
   poolPayoutBp: number | null;
   poolMinimumNgn: number | null;
   poolRevenueBasis: PoolRevenueBasis | null;
+  // Daily products are always a prize pool. Jackpot (weekend) products are a
+  // pool (winners grow with sales) or fixed stages. Absent: the kind's default.
+  prizeModel?: DrawPrizeModel | null;
   tiers: TierInput[];
 };
 
@@ -37,7 +40,7 @@ export type CreateProductInput = ProductTerms & {
 };
 
 // Products: the daily games (prize pool, up to 4 categories) and the jackpot
-// games (up to 3 stages). Every change is maker-checker: a new product, or a
+// or weekend games (a prize pool, or up to 3 fixed stages). Every change is maker-checker: a new product, or a
 // change to one, waits until a different, senior admin approves it.
 //
 // Approving a change also applies it to the product's draws that have not
@@ -110,7 +113,8 @@ export class ProductsService {
     if (product.pendingChange) {
       throw new ConflictException('A change to this product is already awaiting approval. Approve or reject it first.');
     }
-    const terms = checkTerms(product.kind, input);
+    // A change that does not mention the prize model keeps the current one.
+    const terms = checkTerms(product.kind, { ...input, prizeModel: input.prizeModel ?? product.prizeModel });
 
     const updated = await this.prisma.product.updateMany({
       where: { productId, pendingChange: { equals: Prisma.AnyNull } },
@@ -144,7 +148,9 @@ export class ProductsService {
     }
 
     const isCreate = pending.create === true;
-    const terms = isCreate ? currentTerms(product) : checkTerms(product.kind, pending as unknown as ProductTerms);
+    const terms = isCreate
+      ? currentTerms(product)
+      : checkTerms(product.kind, { ...(pending as unknown as ProductTerms), prizeModel: (pending.prizeModel as DrawPrizeModel | undefined) ?? product.prizeModel });
     const now = new Date();
 
     const { updatedDraws } = await this.prisma.$transaction(async (tx) => {
@@ -231,14 +237,31 @@ export class ProductsService {
 // ─── helpers (exported for the scheduler's tests) ───────────────────
 
 // Daily products are prize pools; jackpot products are stages.
+// The kind's default prize model.
 export function prizeModelFor(kind: DrawType): DrawPrizeModel {
   return kind === DrawType.SATURDAY_JACKPOT ? DrawPrizeModel.STAGES : DrawPrizeModel.POOL;
 }
 
+// The model a product's terms use: daily is always a pool; a jackpot
+// product may choose pool or stages.
+export function resolvePrizeModel(kind: DrawType, requested?: DrawPrizeModel | null): DrawPrizeModel {
+  if (kind !== DrawType.SATURDAY_JACKPOT) {
+    if (requested && requested !== DrawPrizeModel.POOL) {
+      throw new BadRequestException('Daily products always use a prize pool');
+    }
+    return DrawPrizeModel.POOL;
+  }
+  if (requested == null) return prizeModelFor(kind);
+  if (requested !== DrawPrizeModel.POOL && requested !== DrawPrizeModel.STAGES) {
+    throw new BadRequestException('A jackpot product uses a prize pool or fixed stages');
+  }
+  return requested;
+}
+
 // The headline prize a draw shows: the guaranteed minimum pool, or the
 // total of the jackpot stages.
-export function headlinePrizeNgn(kind: DrawType, terms: Pick<ProductTerms, 'poolPayoutBp' | 'poolMinimumNgn' | 'tiers'>): number {
-  if (prizeModelFor(kind) === DrawPrizeModel.POOL) return terms.poolMinimumNgn ?? 0;
+export function headlinePrizeNgn(kind: DrawType, terms: Pick<ProductTerms, 'poolPayoutBp' | 'poolMinimumNgn' | 'tiers' | 'prizeModel'>): number {
+  if (resolvePrizeModel(kind, terms.prizeModel) === DrawPrizeModel.POOL) return terms.poolMinimumNgn ?? 0;
   return planPrizes({ model: 'STAGES', tiers: terms.tiers }, 0).totalPrizeNgn;
 }
 
@@ -257,7 +280,7 @@ function checkTerms(kind: DrawType, input: ProductTerms): ProductTerms {
   if (prizeDescription.length < 3 || prizeDescription.length > 200) errors.push('The prize headline must be 3 to 200 characters');
   if (!Number.isSafeInteger(input.ticketPriceNgn) || input.ticketPriceNgn < 1) errors.push('Ticket price must be a whole naira amount of at least ₦1');
 
-  const model = prizeModelFor(kind) as 'POOL' | 'STAGES';
+  const model = resolvePrizeModel(kind, input.prizeModel) as 'POOL' | 'STAGES';
   const tiers = (input.tiers ?? []).map((t) => ({
     tierNo: t.tierNo,
     name: (t.name ?? '').trim(),
@@ -266,8 +289,7 @@ function checkTerms(kind: DrawType, input: ProductTerms): ProductTerms {
     winnerCount: model === 'STAGES' ? t.winnerCount ?? null : null,
     prizePerWinnerNgn: t.prizePerWinnerNgn,
     prizeDescription: t.prizeDescription?.trim() || null,
-    // Not stripped for daily products: validatePrizeConfig refuses it, so a
-    // setup mistake is reported rather than silently changed.
+    // Item or cash equivalent; validatePrizeConfig requires the item named.
     itemPrize: !!t.itemPrize,
   }));
   errors.push(...validatePrizeConfig({
@@ -289,6 +311,7 @@ function checkTerms(kind: DrawType, input: ProductTerms): ProductTerms {
     poolPayoutBp: model === 'POOL' ? (input.poolPayoutBp as number) : null,
     poolMinimumNgn: model === 'POOL' ? (input.poolMinimumNgn as number) : null,
     poolRevenueBasis: model === 'POOL' ? input.poolRevenueBasis ?? PoolRevenueBasis.GROSS : null,
+    prizeModel: model as DrawPrizeModel,
     tiers: tiers.sort((a, b) => a.tierNo - b.tierNo),
   };
 }
@@ -299,7 +322,7 @@ function termsData(kind: DrawType, terms: ProductTerms) {
     ticketLabel: terms.ticketLabel,
     ticketPriceNgn: terms.ticketPriceNgn,
     prizeDescription: terms.prizeDescription,
-    prizeModel: prizeModelFor(kind),
+    prizeModel: resolvePrizeModel(kind, terms.prizeModel),
     poolPayoutBp: terms.poolPayoutBp,
     poolMinimumNgn: terms.poolMinimumNgn,
     poolRevenueBasis: terms.poolRevenueBasis,
@@ -316,6 +339,7 @@ function currentTerms(p: Product): ProductTerms {
     poolPayoutBp: p.poolPayoutBp,
     poolMinimumNgn: p.poolMinimumNgn,
     poolRevenueBasis: p.poolRevenueBasis,
+    prizeModel: p.prizeModel,
     tiers: tiersOf(p),
   };
 }
@@ -326,6 +350,7 @@ function auditTerms(t: ProductTerms) {
     poolPayoutBp: t.poolPayoutBp,
     poolMinimumNgn: t.poolMinimumNgn,
     poolRevenueBasis: t.poolRevenueBasis,
+    prizeModel: t.prizeModel ?? null,
     tiers: t.tiers,
   };
 }
@@ -347,7 +372,7 @@ async function applyToUnopenedDraws(tx: Prisma.TransactionClient, product: Produ
         ticketPriceNgn: terms.ticketPriceNgn,
         prizeDescription: terms.prizeDescription,
         prizeValueNgn: headlinePrizeNgn(product.kind, terms),
-        prizeModel: prizeModelFor(product.kind),
+        prizeModel: resolvePrizeModel(product.kind, terms.prizeModel),
         poolPayoutBp: terms.poolPayoutBp,
         poolMinimumNgn: terms.poolMinimumNgn,
         poolRevenueBasis: terms.poolRevenueBasis,

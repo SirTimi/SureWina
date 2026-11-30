@@ -20,8 +20,8 @@ export type TierInput = {
   winnerCount?: number | null;
   prizePerWinnerNgn: number;
   prizeDescription?: string | null;
-  // STAGES only: the prize is the item in prizeDescription, and
-  // prizePerWinnerNgn is its cash value.
+  // The prize is the item in prizeDescription, and prizePerWinnerNgn is its
+  // cash value (item or cash equivalent). Pool categories and jackpot stages.
   itemPrize?: boolean | null;
 };
 
@@ -109,12 +109,8 @@ export function validatePrizeConfig(config: PrizeConfig): string[] {
     if (!Number.isSafeInteger(tier.prizePerWinnerNgn) || tier.prizePerWinnerNgn < 1) {
       errors.push(`${label}: prize per winner must be a whole naira amount of at least ₦1`);
     }
-    if (tier.itemPrize) {
-      if (config.model !== 'STAGES') {
-        errors.push(`${label}: daily prize categories are cash only`);
-      } else if (!tier.prizeDescription || !tier.prizeDescription.trim()) {
-        errors.push(`${label}: name the item (the prize amount is its cash value)`);
-      }
+    if (tier.itemPrize && (!tier.prizeDescription || !tier.prizeDescription.trim())) {
+      errors.push(`${label}: name the item (the prize amount is its cash value)`);
     }
   }
 
@@ -203,7 +199,7 @@ export function planPrizes(config: PrizeConfig, eligibleRevenueNgn: number): Pri
       name: t.name.trim(),
       prizePerWinnerNgn: t.prizePerWinnerNgn,
       prizeDescription: describe(t),
-      itemPrize: false,
+      itemPrize: !!t.itemPrize,
       allocationNgn,
       winners,
       roundingNgn: allocationNgn - winners * t.prizePerWinnerNgn,

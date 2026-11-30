@@ -50,8 +50,8 @@ export class PrizeTierDto {
   @MaxLength(200)
   prizeDescription?: string | null;
 
-  // Jackpot stages only: the prize is the item named above, and the prize
-  // per winner is its cash value.
+  // The prize is the item named above, and the prize per winner is its cash
+  // value (item or cash equivalent).
   @IsOptional()
   @IsBoolean()
   itemPrize?: boolean;

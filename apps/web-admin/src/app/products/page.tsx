@@ -105,7 +105,7 @@ function Body() {
         {(
           [
             ['Daily products', 'DAILY_STANDARD', daily],
-            ['Jackpot products', 'SATURDAY_JACKPOT', jackpot],
+            ['Weekend (jackpot) products', 'SATURDAY_JACKPOT', jackpot],
           ] as [string, Kind, AdminProduct[]][]
         ).map(([title, kind, list]) => (
           <SectionCard
@@ -114,7 +114,7 @@ function Body() {
             description={kind === 'DAILY_STANDARD' ? 'Prize pool with up to 4 categories. Cash prizes only.' : 'Up to 3 stages; management sets how many winners each picks. The app picks who.'}
             rightSlot={
               <button type="button" onClick={() => setEditing({ product: null, kind })} className={smallButton}>
-                <Plus className="h-3.5 w-3.5" /> New {kind === 'DAILY_STANDARD' ? 'daily' : 'jackpot'} product
+                <Plus className="h-3.5 w-3.5" /> New {kind === 'DAILY_STANDARD' ? 'daily' : 'weekend (jackpot)'} product
               </button>
             }
           >
@@ -278,7 +278,9 @@ function ProductForm({
   onCancel: () => void;
   onSaved: (notice: string) => void;
 }) {
-  const model = kind === 'DAILY_STANDARD' ? 'POOL' : 'STAGES';
+  // Daily products are a prize pool. A weekend (jackpot) product chooses a
+  // pool (winners grow with players) or fixed stages; new ones start as a pool.
+  const model = kind === 'DAILY_STANDARD' ? 'POOL' : product?.prizeModel ?? 'POOL';
   const [code, setCode] = useState(product?.code ?? '');
   const [name, setName] = useState(product?.name ?? '');
   const [ticketLabel, setTicketLabel] = useState(product?.ticketLabel ?? '');
@@ -317,6 +319,7 @@ function ProductForm({
       poolPayoutBp: payload.poolPayoutBp ?? null,
       poolMinimumNgn: payload.poolMinimumNgn ?? null,
       poolRevenueBasis: payload.poolRevenueBasis ?? null,
+      prizeModel: payload.prizeModel === 'STAGES' ? 'STAGES' : 'POOL',
       tiers: payload.tiers ?? [],
     };
     setSaving(true);
@@ -337,7 +340,7 @@ function ProductForm({
   };
 
   return (
-    <SectionCard title={product ? `Change ${product.name}` : `New ${kind === 'DAILY_STANDARD' ? 'daily' : 'jackpot'} product`}>
+    <SectionCard title={product ? `Change ${product.name}` : `New ${kind === 'DAILY_STANDARD' ? 'daily' : 'weekend (jackpot)'} product`}>
       <form onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {!product && (
@@ -361,7 +364,12 @@ function ProductForm({
           </div>
         </div>
 
-        <PrizeSetupEditor value={prize} onChange={setPrize} ticketPriceNgn={Number.isInteger(priceNgn) ? priceNgn : 100} fixedModel />
+        <PrizeSetupEditor
+          value={prize}
+          onChange={setPrize}
+          ticketPriceNgn={Number.isInteger(priceNgn) ? priceNgn : 100}
+          models={kind === 'DAILY_STANDARD' ? ['POOL'] : ['POOL', 'STAGES']}
+        />
 
         {error && <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <div className="flex gap-2">
@@ -500,7 +508,7 @@ function termsSummary(p: Pick<AdminProduct, 'prizeModel' | 'poolPayoutBp' | 'poo
   const on = p.tiers.filter((t) => t.active);
   if (p.prizeModel === 'POOL') {
     return `Pool ${pct(p.poolPayoutBp ?? null)} of sales, at least ${formatNaira(p.poolMinimumNgn ?? 0)} · ${on
-      .map((t) => `${t.name} ${pct(t.allocationBp ?? null)} at ${formatNaira(t.prizePerWinnerNgn)}`)
+      .map((t) => `${t.name} ${pct(t.allocationBp ?? null)} at ${t.itemPrize ? `${t.prizeDescription} or ${formatNaira(t.prizePerWinnerNgn)}` : formatNaira(t.prizePerWinnerNgn)}`)
       .join(', ')}`;
   }
   return on

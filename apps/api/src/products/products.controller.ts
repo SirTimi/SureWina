@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { AdminRole, AdminTier, DrawType, PoolRevenueBasis } from '@prisma/client';
+import { AdminRole, AdminTier, DrawPrizeModel, DrawType, PoolRevenueBasis } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -32,7 +32,10 @@ class ProductTermsDto {
   @IsInt() @Min(1) ticketPriceNgn!: number;
   @IsString() @Length(3, 200) prizeDescription!: string;
 
-  // Daily products only.
+  // Jackpot products: POOL (winners grow with sales) or STAGES. Daily: POOL.
+  @IsOptional() @IsIn([DrawPrizeModel.POOL, DrawPrizeModel.STAGES]) prizeModel?: DrawPrizeModel;
+
+  // Prize pool products only.
   @IsOptional() @IsInt() @Min(1) @Max(10000) poolPayoutBp?: number;
   @IsOptional() @IsInt() @Min(0) poolMinimumNgn?: number;
   @IsOptional() @IsEnum(PoolRevenueBasis) poolRevenueBasis?: PoolRevenueBasis;

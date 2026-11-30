@@ -182,12 +182,45 @@ describe('Products: maker-checker', () => {
     expect(h.audits.at(-1)).toMatchObject({ action: 'PRODUCT_CHANGE_APPROVED', severity: 'CRITICAL' });
   });
 
-  it('refuses a daily product with an item prize, or shares that do not add up', async () => {
+  it('a daily category can be "item worth X or cash", but the item must be named; shares must add up', async () => {
     const h = productsHarness(null);
-    const item = dailyTiers.map((t, i) => (i === 0 ? { ...t, itemPrize: true, prizeDescription: 'Phone' } : t));
-    await expect(h.service.create({ ...terms, tiers: item, code: 'X1', kind: 'DAILY_STANDARD' as never }, 'm')).rejects.toThrow(BadRequestException);
+    const unnamed = dailyTiers.map((t, i) => (i === 0 ? { ...t, itemPrize: true, prizeDescription: null } : t));
+    await expect(h.service.create({ ...terms, tiers: unnamed, code: 'X1', kind: 'DAILY_STANDARD' as never }, 'm')).rejects.toThrow(BadRequestException);
+    const item = dailyTiers.map((t, i) => (i === 0 ? { ...t, itemPrize: true, prizeDescription: 'Item worth ₦50,000' } : t));
+    const created = await h.service.create({ ...terms, tiers: item, code: 'X3', kind: 'DAILY_STANDARD' as never }, 'm');
+    expect(created.tiers[0]).toMatchObject({ itemPrize: true, prizeDescription: 'Item worth ₦50,000' });
     const short = dailyTiers.map((t, i) => (i === 3 ? { ...t, allocationBp: 3000 } : t));
     await expect(h.service.create({ ...terms, tiers: short, code: 'X2', kind: 'DAILY_STANDARD' as never }, 'm')).rejects.toThrow(BadRequestException);
+  });
+
+  it('a weekend (jackpot) product can be a prize pool, so winners grow with players; daily cannot be stages', async () => {
+    const h = productsHarness(null);
+    const weekend = [
+      { tierNo: 1, name: 'Gold', active: true, allocationBp: 4000, winnerCount: null, prizePerWinnerNgn: 1_300_000, prizeDescription: 'Electric bike', itemPrize: true },
+      { tierNo: 2, name: 'Silver', active: true, allocationBp: 3000, winnerCount: null, prizePerWinnerNgn: 100_000, prizeDescription: 'Items worth ₦100,000', itemPrize: true },
+      { tierNo: 3, name: 'Bronze', active: true, allocationBp: 3000, winnerCount: null, prizePerWinnerNgn: 50_000, prizeDescription: 'Items worth ₦50,000', itemPrize: true },
+    ];
+    const created = await h.service.create(
+      { ...terms, name: 'Sure Jumbo', ticketLabel: 'SURE JUMBO', ticketPriceNgn: 500, poolMinimumNgn: 1_450_000, prizeModel: 'POOL' as never, tiers: weekend, code: 'JUMBO', kind: 'SATURDAY_JACKPOT' as never },
+      'm',
+    );
+    expect(created).toMatchObject({ prizeModel: 'POOL', poolPayoutBp: 5000, poolMinimumNgn: 1_450_000 });
+
+    await expect(
+      h.service.create({ ...terms, prizeModel: 'STAGES' as never, code: 'X4', kind: 'DAILY_STANDARD' as never }, 'm'),
+    ).rejects.toThrow('Daily products always use a prize pool');
+  });
+
+  it('a jackpot product with no model given keeps fixed stages, as before', async () => {
+    const h = productsHarness(null);
+    const stages = [
+      { tierNo: 1, name: 'Jackpot', active: true, allocationBp: null, winnerCount: 1, prizePerWinnerNgn: 5_000_000, prizeDescription: 'Car', itemPrize: true },
+    ];
+    const created = await h.service.create(
+      { ...terms, poolPayoutBp: null, poolMinimumNgn: null, poolRevenueBasis: null, tiers: stages, code: 'JP1', kind: 'SATURDAY_JACKPOT' as never },
+      'm',
+    );
+    expect(created).toMatchObject({ prizeModel: 'STAGES', poolPayoutBp: null });
   });
 
   it('a jackpot product takes 3 stages with item prizes', async () => {
