@@ -22,6 +22,9 @@ export type DrawPublicDto = {
   // e.g. "SURE 100 · 12:00", or the old day name.
   drawName: string;
   drawShortCode: string;
+  // The state this draw is for; null for a national draw.
+  stateCode: string | null;
+  stateName: string | null;
 };
 
 export type ListActiveDrawsResponseDto = {
@@ -51,7 +54,7 @@ export type DrawPrizesPublicDto = {
   }[];
 };
 
-export function toDrawPublic(draw: Draw & { product?: Product | null }): DrawPublicDto {
+export function toDrawPublic(draw: Draw & { product?: Product | null; drawState?: { name: string } | null }): DrawPublicDto {
   const product = draw.product ?? null;
   return {
     drawCode: draw.drawCode,
@@ -70,5 +73,7 @@ export function toDrawPublic(draw: Draw & { product?: Product | null }): DrawPub
     salesOpenAt: draw.salesOpenAt?.toISOString() ?? null,
     drawName: productDrawName(draw.drawType, draw.scheduledAt, product),
     drawShortCode: productDrawShortCode(draw.drawType, draw.scheduledAt, product),
+    stateCode: draw.stateCode ?? null,
+    stateName: draw.drawState?.name ?? null,
   };
 }

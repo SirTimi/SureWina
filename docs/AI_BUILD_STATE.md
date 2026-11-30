@@ -142,3 +142,11 @@ Built 2026-11-24; **not accepted**. See `docs/ACCOUNTING.md`.
 - Journal CSV (daily summary and every line) with the product on each line; product P&L (ledger view and draws view).
 - Admin page `/accounting` (Super Admin and Auditor, like the other finance pages).
 - Waiting on: the consultant's chart of accounts to fill the mappings.
+
+## Parallel Track: Regulation update — Phase 1 (2026-12-01)
+
+Built; **not accepted**. Following the licence-renewal guidance (item-based raffle, per-state draws).
+
+- 1a (`59972b4`): "item worth X or cash" on pool categories; weekend (jackpot) products may use a prize pool (winners grow with players). See `docs/PRIZE_POOLS.md`.
+- 1b: per-state draws, switched on per state by a Super Admin. See `docs/PER_STATE_DRAWS.md`. Migration `20261201090000_per_state_draws` (all states off: no behaviour change on deploy).
+- Next: admin enters the new products (Sure Classic, Sure BamBam, Sure Bonanza; Sure Jumbo, Sure Jackpot) once Alex gives prices, pool shares and weekend days; Phase 2 front-end refresh.

@@ -37,6 +37,9 @@ export class JackpotAccumulationService {
       ticketCount: number;
       sourcePaymentTxnId?: string;
       sourceWalletPurchaseId?: string;
+      // The daily draw's state. Draws are separate per state, so progress
+      // counts toward the next jackpot draw in that state. Null: national.
+      stateCode?: string | null;
     },
   ): Promise<JackpotOfferUnlockResult | null> {
     const { buyerPhone, buyerUserId, ticketCount } = params;
@@ -47,6 +50,7 @@ export class JackpotAccumulationService {
         drawType: DrawType.SATURDAY_JACKPOT,
         status: DrawStatus.ACTIVE,
         cutoffAt: { gt: now },
+        ...(params.stateCode ? { stateCode: params.stateCode } : {}),
       },
       orderBy: { scheduledAt: 'asc' },
       select: {

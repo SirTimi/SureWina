@@ -64,6 +64,8 @@ export type OfferWithDraw = {
     scheduledAt: Date;
     cutoffAt: Date;
     ticketPriceNgn: number;
+    // Null for a national draw.
+    stateCode?: string | null;
   };
 };
 
@@ -76,6 +78,7 @@ const offerInclude = {
       scheduledAt: true,
       cutoffAt: true,
       ticketPriceNgn: true,
+      stateCode: true,
     },
   },
 } satisfies Prisma.JackpotDiscountOfferInclude;
@@ -95,7 +98,9 @@ export class JackpotOffersService {
    * Query all three records in a repeatable-read snapshot so a purchase
    * committing concurrently cannot produce a half-old/half-new response.
    */
-  async progress(user: CustomerJwtPayload): Promise<JackpotWeeklyProgress> {
+  // stateCode: the buyer's state while draws are per state (that state's
+  // next jackpot draw); absent: the next jackpot draw anywhere.
+  async progress(user: CustomerJwtPayload, stateCode?: string): Promise<JackpotWeeklyProgress> {
     return this.prisma.$transaction(
       async (tx) => {
         const now = new Date();
@@ -104,6 +109,7 @@ export class JackpotOffersService {
             drawType: DrawType.SATURDAY_JACKPOT,
             status: DrawStatus.ACTIVE,
             cutoffAt: { gt: now },
+            ...(stateCode ? { stateCode } : {}),
           },
           orderBy: { scheduledAt: 'asc' },
           select: {

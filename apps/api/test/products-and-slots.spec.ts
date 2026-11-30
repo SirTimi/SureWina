@@ -30,17 +30,77 @@ const template = (slotCode: string, open: number, previousDay: boolean, cutoff: 
 const NOON = () => template('NOON', 19 * 60, true, 11 * 60, 12 * 60);
 const EVENING = () => template('EVENING', 13 * 60, false, 17 * 60, 18 * 60);
 
-function schedulerHarness(templates: AnyRecord[]) {
+function schedulerHarness(
+  templates: AnyRecord[],
+  opts: { states?: string[]; existing?: AnyRecord[]; ticketsIn?: string[] } = {},
+) {
   const created: AnyRecord[] = [];
+  const cancelled: string[] = [];
+  const audits: AnyRecord[] = [];
+  const existing = opts.existing ?? [];
   const prisma = {
     drawTemplate: { findMany: jest.fn(async () => templates) },
-    draw: { create: jest.fn(async ({ data }: AnyRecord) => { created.push(data); return { drawId: `d-${created.length}`, ...data }; }) },
-    auditLog: { create: jest.fn(async () => ({})) },
+    drawState: { findMany: jest.fn(async () => (opts.states ?? []).map((stateCode) => ({ stateCode }))) },
+    draw: {
+      create: jest.fn(async ({ data }: AnyRecord) => { created.push(data); return { drawId: `d-${created.length}`, ...data }; }),
+      // Only the retirement query lists draws here.
+      findMany: jest.fn(async ({ where }: AnyRecord) => existing.filter((d) => {
+        if (d.status !== where.status || !d.productId) return false;
+        if (where.OR) return d.stateCode === null || !where.OR[1].stateCode.notIn.includes(d.stateCode);
+        return d.stateCode !== null;
+      })),
+      updateMany: jest.fn(async ({ where }: AnyRecord) => {
+        const d = existing.find((x) => x.drawId === where.drawId && x.status === where.status);
+        if (!d) return { count: 0 };
+        d.status = 'CANCELLED';
+        cancelled.push(d.drawCode);
+        return { count: 1 };
+      }),
+    },
+    ticket: { count: jest.fn(async ({ where }: AnyRecord) => ((opts.ticketsIn ?? []).includes(where.drawId) ? 3 : 0)) },
+    auditLog: { create: jest.fn(async ({ data }: AnyRecord) => { audits.push(data); return {}; }) },
   };
   const scheduler = new DrawSchedulerService(prisma as never);
   const tick = () => (scheduler as unknown as { tick(): Promise<void> }).tick();
-  return { tick, created };
+  return { tick, created, cancelled, audits };
 }
+
+describe('Scheduler: draws per state', () => {
+  beforeEach(() => { jest.useFakeTimers(); jest.setSystemTime(new Date('2026-12-01T09:00:00Z')); });
+  afterEach(() => jest.useRealTimers());
+
+  it('creates each draw once per state that is on, with the state in the code', async () => {
+    const h = schedulerHarness([NOON()], { states: ['ANA', 'LAG'] });
+    await h.tick();
+    const today = h.created.filter((d) => d.drawCode.includes('20261201'));
+    expect(today.map((d) => d.drawCode).sort()).toEqual(['RD-SW100-20261201-NOON-ANA', 'RD-SW100-20261201-NOON-LAG']);
+    expect(today.map((d) => d.stateCode).sort()).toEqual(['ANA', 'LAG']);
+  });
+
+  it('with no state on, draws stay national, as before', async () => {
+    const h = schedulerHarness([NOON()], { states: [] });
+    await h.tick();
+    const today = h.created.filter((d) => d.drawCode.includes('20261201'));
+    expect(today.map((d) => d.drawCode)).toEqual(['RD-SW100-20261201-NOON']);
+    expect(today[0].stateCode).toBeNull();
+  });
+
+  it('retires unopened national draws once states are on, and draws of a state switched off; never one with tickets', async () => {
+    const existing = [
+      { drawId: 'n1', drawCode: 'RD-SW100-20261202-NOON', status: 'SCHEDULED', productId: 'p-100', stateCode: null },
+      { drawId: 'n2', drawCode: 'RD-SW100-20261203-NOON', status: 'SCHEDULED', productId: 'p-100', stateCode: null },
+      { drawId: 'o1', drawCode: 'RD-SW100-20261202-NOON-OYO', status: 'SCHEDULED', productId: 'p-100', stateCode: 'OYO' },
+      { drawId: 'l1', drawCode: 'RD-SW100-20261202-NOON-LAG', status: 'SCHEDULED', productId: 'p-100', stateCode: 'LAG' },
+      { drawId: 's1', drawCode: 'RD-SW100-20261201-NOON', status: 'ACTIVE', productId: 'p-100', stateCode: null },
+    ];
+    const h = schedulerHarness([NOON()], { states: ['LAG'], existing, ticketsIn: ['n2'] });
+    await h.tick();
+    // n2 has tickets (should not happen before sales open, but never retire one that does);
+    // s1 is already selling; l1 is for a state that is on.
+    expect(h.cancelled.sort()).toEqual(['RD-SW100-20261202-NOON', 'RD-SW100-20261202-NOON-OYO']);
+    expect(h.audits.filter((a) => a.action === 'DRAW_CANCELLED')).toHaveLength(2);
+  });
+});
 
 describe('Scheduler: twice-daily product draws', () => {
   beforeEach(() => { jest.useFakeTimers(); jest.setSystemTime(new Date('2026-12-01T09:00:00Z')); }); // 10:00 WAT

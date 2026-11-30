@@ -87,13 +87,16 @@ export class DrawsService {
 
   // ─── PUBLIC READ ──────────────────────────────────────────
 
-  async listActive(): Promise<ListActiveDrawsResponseDto> {
+  // Open draws. With a state, only that state's draws (and national ones).
+  async listActive(stateCode?: string): Promise<ListActiveDrawsResponseDto> {
+    const state = stateCode?.trim().toUpperCase();
     const draws = await this.prisma.draw.findMany({
       where: {
         status: DrawStatus.ACTIVE,
         cutoffAt: { gt: new Date() },
+        ...(state ? { OR: [{ stateCode: state }, { stateCode: null }] } : {}),
       },
-      include: { product: true },
+      include: { product: true, drawState: { select: { name: true } } },
       // Soonest first; within a slot, cheapest product first.
       orderBy: [{ scheduledAt: 'asc' }, { ticketPriceNgn: 'asc' }],
     });
@@ -107,6 +110,7 @@ export class DrawsService {
       include: {
         seedCommit: { select: { seedHash: true } },
         product: true,
+        drawState: { select: { name: true } },
         prizeTiers: { where: { active: true }, orderBy: { tierNo: 'asc' } },
       },
     });
@@ -414,6 +418,7 @@ export class DrawsService {
         scheduledAt: d.scheduledAt.toISOString(),
         cutoffAt: d.cutoffAt.toISOString(),
         status: d.status,
+        stateCode: d.stateCode ?? null,
         createdAt: d.createdAt.toISOString(),
       })),
     };

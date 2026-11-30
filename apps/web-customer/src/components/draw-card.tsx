@@ -53,6 +53,7 @@ export function DrawCard({ draw, ticketsSold }: DrawCardProps) {
           <Badge variant="live" withDot>
             Live
           </Badge>
+          {draw.stateName && <Badge variant="default">{draw.stateName}</Badge>}
         </div>
       </div>
 

@@ -13,6 +13,8 @@ import { Button, Card, Container } from '@surewina/ui';
 import { formatNaira } from '@surewina/utils';
 import { api } from '@/lib/api';
 import { DrawCard } from '@/components/draw-card';
+import { StatePicker } from '@/components/state-picker';
+import { drawStateContext } from '@/lib/chosen-state';
 
 // Draws change daily — never serve a build-time snapshot.
 export const revalidate = 60;
@@ -24,7 +26,8 @@ export const metadata: Metadata = {
 };
 
 export default async function DrawsPage() {
-  const { draws } = await api.draws.listActive();
+  const stateContext = await drawStateContext();
+  const { draws } = await api.draws.listActive(stateContext.chosen);
 
   const drawsWithStats = await Promise.all(
     draws.map(async (draw) => {
@@ -78,6 +81,12 @@ export default async function DrawsPage() {
               One ticket puts you in the running. Every draw publishes its RNG seed
               before it runs.
             </p>
+
+            {stateContext.perState && (
+              <div className="mt-8 max-w-3xl">
+                <StatePicker states={stateContext.states} chosen={stateContext.chosen} />
+              </div>
+            )}
 
             <div className="mt-10 grid max-w-4xl grid-cols-2 gap-4 md:grid-cols-4">
               <Stat value={String(draws.length)} label="Open draws" />

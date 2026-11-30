@@ -46,8 +46,13 @@ export function BuyForm({
 }: BuyFormProps) {
   const router = useRouter();
 
+  // A state's draw takes only tickets for that state.
   const states =
-    getAllStatesSorted();
+    draw.stateCode
+      ? getAllStatesSorted().filter(
+          (s) => s.code === draw.stateCode,
+        )
+      : getAllStatesSorted();
 
   const [
     submitError,
@@ -140,7 +145,7 @@ export function BuyForm({
         '',
 
       stateOfPlayCode:
-        '',
+        draw.stateCode ?? '',
 
       ageConfirmed:
         false,

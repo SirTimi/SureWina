@@ -23,8 +23,12 @@ export class ResultsService {
     // result's own executedAt for the date range.
     const where: Prisma.DrawResultWhereInput = {};
 
-    if (query.drawType) {
-      where.draw = { drawType: query.drawType };
+    const state = query.state?.toUpperCase();
+    if (query.drawType || state) {
+      where.draw = {
+        ...(query.drawType ? { drawType: query.drawType } : {}),
+        ...(state ? { OR: [{ stateCode: state }, { stateCode: null }] } : {}),
+      };
     }
 
     const executedAt = this.buildDateRange(query.fromDate, query.toDate);

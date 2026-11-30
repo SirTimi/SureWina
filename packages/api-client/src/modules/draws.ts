@@ -10,10 +10,17 @@ import type { ApiClient } from '../client.js';
 export class DrawsModule {
   constructor(private readonly client: ApiClient) {}
 
-  async listActive(): Promise<ListActiveDrawsResponse> {
+  // With a state: only that state's draws (and any national draws).
+  async listActive(stateCode?: string): Promise<ListActiveDrawsResponse> {
     return this.client.get<ListActiveDrawsResponse>('/draws/active', {
       skipAuth: true,
+      query: stateCode ? { state: stateCode } : undefined,
     });
+  }
+
+  // The states buyers choose from. perState false: draws are national.
+  async states(): Promise<{ perState: boolean; states: Array<{ stateCode: string; name: string }> }> {
+    return this.client.get('/draws/states', { skipAuth: true });
   }
 
   async getById(drawCode: string): Promise<GetDrawResponse> {
@@ -34,6 +41,7 @@ export class DrawsModule {
         drawType: req?.drawType,
         fromDate: req?.fromDate,
         toDate: req?.toDate,
+        state: req?.state,
       },
     });
   }

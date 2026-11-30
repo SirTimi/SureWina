@@ -4,6 +4,7 @@ import {
   IsInt,
   IsISO8601,
   IsOptional,
+  Matches,
   Max,
   Min,
 } from 'class-validator';
@@ -34,4 +35,9 @@ export class ListResultsQueryDto {
   @IsOptional()
   @IsISO8601()
   toDate?: string;
+
+  // Draws are separate per state: only this state's results (and national).
+  @IsOptional()
+  @Matches(/^[A-Za-z]{2,3}$/)
+  state?: string;
 }

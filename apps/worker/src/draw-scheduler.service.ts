@@ -59,6 +59,10 @@ export class DrawSchedulerService implements OnModuleInit, OnModuleDestroy {
       const now = new Date();
       const templates = await this.activeTemplates(now);
 
+      // Draws are separate per state. With no state on, draws are national.
+      const states = await this.activeStateCodes();
+      await this.retireOutOfStateDraws(states);
+
       if (templates.length === 0) {
         this.logger.warn('No ACTIVE draw templates — nothing to schedule');
         return;
@@ -70,7 +74,7 @@ export class DrawSchedulerService implements OnModuleInit, OnModuleDestroy {
 
         for (const t of templates) {
           if (!t.weekdays.includes(weekday)) continue;
-          await this.ensureFromTemplate(t, watDate, now);
+          await this.ensureFromTemplate(t, watDate, now, states);
         }
       }
     } catch (error) {
@@ -97,13 +101,58 @@ export class DrawSchedulerService implements OnModuleInit, OnModuleDestroy {
     return rows.filter((t) => !t.productId || (t.product?.active && t.product.approvedAt));
   }
 
+  // The states that are on, or [null] for national draws when none is.
+  private async activeStateCodes(): Promise<Array<string | null>> {
+    const rows = await this.prisma.drawState.findMany({ where: { active: true }, select: { stateCode: true }, orderBy: { stateCode: 'asc' } });
+    return rows.length > 0 ? rows.map((r) => r.stateCode) : [null];
+  }
+
+  // Safety net for the switch in admin (which does the same at once):
+  // product draws not yet open for sales, and with no tickets, are retired
+  // if they are national while states are on, or for a state now off.
+  private async retireOutOfStateDraws(states: Array<string | null>) {
+    const perState = states[0] !== null;
+    const where: Prisma.DrawWhereInput = perState
+      ? {
+          status: DrawStatus.SCHEDULED,
+          productId: { not: null },
+          OR: [{ stateCode: null }, { stateCode: { notIn: states as string[] } }],
+        }
+      : { status: DrawStatus.SCHEDULED, productId: { not: null }, stateCode: { not: null } };
+
+    const draws = await this.prisma.draw.findMany({ where, select: { drawId: true, drawCode: true } });
+    for (const d of draws) {
+      const tickets = await this.prisma.ticket.count({ where: { drawId: d.drawId } });
+      if (tickets > 0) continue;
+      const r = await this.prisma.draw.updateMany({
+        where: { drawId: d.drawId, status: DrawStatus.SCHEDULED },
+        data: { status: DrawStatus.CANCELLED },
+      });
+      if (r.count !== 1) continue;
+      await this.prisma.auditLog.create({
+        data: {
+          severity: AuditSeverity.WARNING,
+          actorType: AuditActorType.SYSTEM,
+          action: 'DRAW_CANCELLED',
+          resourceType: 'Draw',
+          resourceId: d.drawId,
+          metadata: { drawCode: d.drawCode, previousStatus: 'SCHEDULED', reason: perState ? 'NOT_FOR_AN_ACTIVE_STATE' : 'PER_STATE_DRAWS_STOPPED' } as Prisma.InputJsonValue,
+        },
+      });
+      this.logger.warn(`Retired ${d.drawCode}: not for a state that is on`);
+    }
+  }
+
   private async ensureFromTemplate(
     t: TemplateWithProduct,
     watDate: { y: number; m: number; d: number },
     now: Date,
+    states: Array<string | null>,
   ) {
     if (t.product) {
-      await this.ensureProductDraw(t, t.product, watDate, now);
+      for (const stateCode of states) {
+        await this.ensureProductDraw(t, t.product, watDate, now, stateCode);
+      }
       return;
     }
 
@@ -131,13 +180,15 @@ export class DrawSchedulerService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  // One draw per product, per slot, per day. It copies the product's price
-  // and prize setup; changes approved later reach it until sales open.
+  // One draw per product, per slot, per day, per state that is on (or one
+  // national draw). It copies the product's price and prize setup; changes
+  // approved later reach it until sales open.
   private async ensureProductDraw(
     t: DrawTemplate,
     product: Product,
     watDate: { y: number; m: number; d: number },
     now: Date,
+    stateCode: string | null = null,
   ) {
     const scheduledAt = this.watMinutesToUtc(watDate, t.scheduledMinutesWat);
     const cutoffAt = this.watMinutesToUtc(watDate, t.cutoffMinutesWat);
@@ -150,7 +201,7 @@ export class DrawSchedulerService implements OnModuleInit, OnModuleDestroy {
     }
 
     const tiers = (product.prizeTiers as unknown as ProductTier[]) ?? [];
-    const drawCode = `RD-${product.code}-${this.ymd(watDate)}-${t.slotCode ?? 'DRAW'}`;
+    const drawCode = `RD-${product.code}-${this.ymd(watDate)}-${t.slotCode ?? 'DRAW'}${stateCode ? `-${stateCode}` : ''}`;
 
     try {
       const draw = await this.prisma.draw.create({
@@ -160,6 +211,7 @@ export class DrawSchedulerService implements OnModuleInit, OnModuleDestroy {
           status: DrawStatus.SCHEDULED,
           productId: product.productId,
           slotCode: t.slotCode,
+          stateCode,
           prizeDescription: product.prizeDescription,
           prizeValueNgn: headlinePrizeNgn(product, tiers),
           prizeModel: product.prizeModel,
@@ -204,6 +256,7 @@ export class DrawSchedulerService implements OnModuleInit, OnModuleDestroy {
             productCode: product.code,
             productVersion: product.version,
             slotCode: t.slotCode,
+            stateCode,
             templateId: t.templateId,
             templateVersion: t.version,
           } as Prisma.InputJsonValue,

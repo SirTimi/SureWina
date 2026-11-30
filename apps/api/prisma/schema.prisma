@@ -436,6 +436,11 @@ model Draw {
   product   Product? @relation(fields: [productId], references: [productId])
   // The schedule slot, e.g. NOON or EVENING.
   slotCode  String?  @map("slot_code") @db.VarChar(20)
+  // The state this draw is for (draws are separate per state). Null: a
+  // national draw, from before per-state draws or while no state is on.
+  // Only tickets whose state of play matches can enter it.
+  stateCode String?    @map("state_code") @db.VarChar(3)
+  drawState DrawState? @relation(fields: [stateCode], references: [stateCode], onDelete: Restrict)
 
   // Gate 1: the draw's setup is approved. Sales never open without it.
   // Product draws are approved through their product and schedule; draws
@@ -476,6 +481,7 @@ model Draw {
   @@index([scheduledAt])
   @@index([status, cutoffAt])
   @@index([productId, scheduledAt])
+  @@index([stateCode, status])
   @@map("draws")
 }
 
@@ -3001,4 +3007,23 @@ model GlAccountMapping {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("gl_account_mappings")
+}
+
+// States SureWina runs draws in. Draws are separate per state: while at
+// least one state is on, the scheduler creates each product's draws once per
+// state that is on. With none on, draws are national (as before). Switched
+// on or off by a SUPER admin with a reason; every change is audited.
+model DrawState {
+  stateCode    String    @id @map("state_code") @db.VarChar(3)
+  name         String    @db.VarChar(60)
+  active       Boolean   @default(false)
+  changedBy    String?   @map("changed_by")
+  changedAt    DateTime? @map("changed_at")
+  changeReason String?   @map("change_reason") @db.VarChar(500)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  draws Draw[]
+
+  @@map("draw_states")
 }

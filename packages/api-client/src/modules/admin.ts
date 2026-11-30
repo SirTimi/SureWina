@@ -436,7 +436,25 @@ export interface AdminDrawRow {
   cutoffAt: string;
   status: string;
   seedCommittedHash: string | null;
+  // The state the draw is for; null for a national draw.
+  stateCode?: string | null;
   createdAt: string;
+}
+
+export interface AdminDrawState {
+  stateCode: string;
+  name: string;
+  active: boolean;
+  upcomingDraws: number;
+  changedBy: string | null;
+  changedAt: string | null;
+  changeReason: string | null;
+}
+
+export interface AdminDrawStates {
+  perState: boolean;
+  states: AdminDrawState[];
+  retiredDraws?: number;
 }
 
 export type AdminPrizeModel = 'SINGLE' | 'POOL' | 'STAGES';
@@ -1619,6 +1637,15 @@ export class AdminModule {
 
   async listRemittances(status?: string): Promise<{ remittances: AdminRemittanceRow[] }> {
     return this.client.get('/admin/finance/remittances', { query: { status } });
+  }
+
+  // Draws are separate per state; a Super Admin switches states on and off.
+  async drawStates(): Promise<AdminDrawStates> {
+    return this.client.get('/admin/draw-states');
+  }
+
+  async setDrawState(stateCode: string, active: boolean, reason: string): Promise<AdminDrawStates> {
+    return this.client.post(`/admin/draw-states/${encodeURIComponent(stateCode)}`, { active, reason });
   }
 
   async listDraws(status?: string): Promise<{ draws: AdminDrawRow[] }> {

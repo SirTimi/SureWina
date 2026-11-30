@@ -90,6 +90,14 @@ const navGroups: Array<{
         roles: ['OPERATOR', 'FINANCE_OFFICER', 'COMPLIANCE_OFFICER'],
       },
       {
+        label: 'States',
+        href: '/draws/states',
+        icon: MapPin,
+        help: 'States with their own draws; switched on and off by a Super Admin',
+        permission: 'VIEW_DRAWS',
+        roles: ['OPERATOR', 'FINANCE_OFFICER', 'COMPLIANCE_OFFICER'],
+      },
+      {
         label: 'Products',
         href: '/products',
         icon: Ticket,

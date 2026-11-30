@@ -18,6 +18,8 @@ export type DrawResultPublicDto = {
   prizeModel: DrawPrizeModel;
   totalWinners: number;
   prizePoolNgn: number | null;
+  // The state the draw was for; null for a national draw.
+  stateCode: string | null;
 };
 
 export type DrawWinnerPublicDto = {
@@ -74,5 +76,6 @@ export function toDrawResultPublic(
     prizeModel: row.prizeModel,
     totalWinners: row.totalWinners,
     prizePoolNgn: row.prizePoolNgn,
+    stateCode: row.draw.stateCode ?? null,
   };
 }

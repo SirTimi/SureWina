@@ -5,12 +5,16 @@ import { Badge, Card, Container } from '@surewina/ui';
 import { formatNaira } from '@surewina/utils';
 import { api } from '@/lib/api';
 import { formatDrawDateShort, formatDrawTime } from '@/lib/draw-helpers';
+import { getStateByCode } from '@surewina/utils';
+import { StatePicker } from '@/components/state-picker';
+import { drawStateContext } from '@/lib/chosen-state';
 
 // Draws change daily — never serve a build-time snapshot.
 export const revalidate = 60;
 
 export default async function ResultsPage() {
-  const { results } = await api.draws.listResults({ pageSize: 20 });
+  const stateContext = await drawStateContext();
+  const { results } = await api.draws.listResults({ pageSize: 20, state: stateContext.chosen });
 
   return (
     <>
@@ -36,6 +40,11 @@ export default async function ResultsPage() {
               Every draw, every winning ticket reference, every seed hash. Searchable,
               permanent, and privacy-safe. We never publish winner names.
             </p>
+            {stateContext.perState && (
+              <div className="mt-8 max-w-3xl">
+                <StatePicker states={stateContext.states} chosen={stateContext.chosen} />
+              </div>
+            )}
           </div>
         </Container>
       </section>
@@ -140,6 +149,11 @@ export default async function ResultsPage() {
                           <span className="font-mono text-xs text-slate-600">
                             {formatDrawDateShort(r.executedAt)} ·{' '}
                             {formatDrawTime(r.executedAt).replace(' WAT', '')}
+                          </span>
+                        )}
+                        {r.stateCode && (
+                          <span className="mt-1 block text-[11px] font-bold text-slate-500">
+                            {getStateByCode(r.stateCode)?.name ?? r.stateCode}
                           </span>
                         )}
                       </td>

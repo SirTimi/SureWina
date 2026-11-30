@@ -1,3 +1,4 @@
+import { ticketStateRefusal } from '../draws/draw-states.service';
 import {
   ConflictException,
   ForbiddenException,
@@ -116,6 +117,15 @@ export class AgentSalesService {
     if (draw.status !== DrawStatus.ACTIVE || draw.cutoffAt.getTime() <= Date.now()) {
       throw new ConflictException('Draw is not open for ticket sales');
     }
+    // Draws are separate per state, and an agent sells in the state they
+    // are registered (licensed) in.
+    if (draw.stateCode && draw.stateCode !== agent.registeredStateCode) {
+      throw new ConflictException(
+        `Draw ${draw.drawCode} is for ${draw.stateCode}; you can only sell draws for ${agent.registeredStateCode}`,
+      );
+    }
+    const stateRefusal = ticketStateRefusal(draw, dto.stateOfPlayCode);
+    if (stateRefusal) throw new ConflictException(stateRefusal);
 
     const amountNgn = draw.ticketPriceNgn * dto.quantity;
     const commissionNgn = Math.floor(
@@ -627,6 +637,7 @@ export class AgentSalesService {
         buyerUserId: null,
         ticketCount: dto.quantity,
         sourcePaymentTxnId: paymentTxnId,
+        stateCode: draw.stateCode,
       });
     }
 
@@ -671,6 +682,7 @@ export class AgentSalesService {
         scheduledAt: true,
         cutoffAt: true,
         ticketPriceNgn: true,
+        stateCode: true,
         product: { select: { code: true, name: true, ticketLabel: true } },
       },
     });
@@ -687,6 +699,8 @@ export class AgentSalesService {
       drawShortCode: productDrawShortCode(draw.drawType, draw.scheduledAt, draw.product),
       productName: draw.product?.name ?? null,
       ticketLabel: draw.product?.ticketLabel ?? null,
+      // The state the draw is for (printed on the receipt); null if national.
+      stateCode: draw.stateCode ?? null,
       scheduledAt: draw.scheduledAt.toISOString(),
       cutoffAt: draw.cutoffAt.toISOString(),
       soldAt: (txn.confirmedAt ?? txn.createdAt).toISOString(),

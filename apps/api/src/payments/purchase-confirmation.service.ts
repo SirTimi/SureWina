@@ -1242,6 +1242,9 @@ export class PurchaseConfirmationService {
 
                 sourcePaymentTxnId:
                   txnId,
+
+                stateCode:
+                  draw.stateCode,
               },
             );
         }

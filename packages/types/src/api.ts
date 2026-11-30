@@ -35,6 +35,8 @@ export interface ListPastResultsRequest {
   drawType?: 'DAILY_STANDARD' | 'SATURDAY_JACKPOT' | 'PRODUCT_PRIZE';
   fromDate?: string;
   toDate?: string;
+  // Only this state's results (and national ones).
+  state?: string;
 }
 
 export interface ListPastResultsResponse {

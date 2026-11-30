@@ -29,7 +29,7 @@ function TicketOptionBody({ agent }: { agent: AgentMe }) {
   useEffect(() => {
     let active = true;
     api.agents
-      .activeDraws()
+      .activeDraws(agent.registeredStateCode)
       .then((res) => {
         if (!active) return;
         setOffers(

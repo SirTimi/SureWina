@@ -1,3 +1,4 @@
+import { ticketStateRefusal } from '../draws/draw-states.service';
 import {
   BadRequestException,
   ConflictException,
@@ -73,6 +74,11 @@ export class PaymentsService {
     }
     if (draw.cutoffAt.getTime() <= Date.now()) {
       throw new ConflictException('Ticket sales for this draw have closed');
+    }
+    // Draws are separate per state: the ticket's state must be the draw's.
+    const stateRefusal = ticketStateRefusal(draw, dto.stateOfPlayCode);
+    if (stateRefusal) {
+      throw new ConflictException(stateRefusal);
     }
 
     // 2. Compute amount. Integer naira; kobo = *100 for the gateway.
@@ -224,6 +230,14 @@ export class PaymentsService {
             user,
             offerId,
           );
+
+        const offerStateRefusal = ticketStateRefusal(
+          { drawCode: offer.jackpotDraw.drawCode, stateCode: offer.jackpotDraw.stateCode ?? null },
+          dto.stateOfPlayCode,
+        );
+        if (offerStateRefusal) {
+          throw new ConflictException(offerStateRefusal);
+        }
 
         const existing = await tx.paymentTransaction.findFirst({
           where: {

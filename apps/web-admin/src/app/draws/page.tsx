@@ -134,7 +134,10 @@ function Body({ session }: { session: AdminSession }) {
                     <tr key={d.drawId}>
                       <td className="px-4 py-3">
                         <p className="font-bold text-[#0B1220]">{d.prizeDescription}</p>
-                        <p className="font-mono text-xs text-slate-500">{d.drawCode}</p>
+                        <p className="font-mono text-xs text-slate-500">
+                          {d.drawCode}
+                          {d.stateCode && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] font-black text-slate-600">{d.stateCode}</span>}
+                        </p>
                       </td>
                       <td className="px-4 py-3">
                         {d.drawType === 'SATURDAY_JACKPOT' ? (

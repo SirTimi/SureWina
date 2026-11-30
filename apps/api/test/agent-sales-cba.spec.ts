@@ -42,6 +42,9 @@ function harness(options: {
   // CBA answers in send order: the sale, then commission or reversal.
   outcomes?: CbaTransferStatus[];
   spendingEnabled?: boolean;
+  // Per-state draws: the draw's state and the agent's registered state.
+  drawStateCode?: string | null;
+  agentStateCode?: string;
 }) {
   const draw: Row = {
     drawId: 'draw-1',
@@ -51,6 +54,7 @@ function harness(options: {
     ticketPriceNgn: 500,
     cutoffAt: new Date(Date.now() + 60 * 60 * 1000),
     scheduledAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
+    stateCode: options.drawStateCode ?? null,
   };
 
   const payments: Row[] = [];
@@ -65,6 +69,7 @@ function harness(options: {
         status: AgentStatus.ACTIVE,
         commissionRate: '0.1',
         phoneNumber: '+2348000000009',
+        registeredStateCode: options.agentStateCode ?? 'LAG',
       })),
     },
     draw: {
@@ -343,5 +348,34 @@ describe('Agent sale paid from the CBA Float', () => {
 
     expect(result.ticketRefs).toHaveLength(4);
     expect(h.cbaTransfers.reverse).not.toHaveBeenCalled();
+  });
+});
+
+describe('Agent sale: draws are separate per state', () => {
+  it('sells a draw for the agent\'s own state', async () => {
+    const h = harness({ floatNgn: 100_000, spendingEnabled: false, drawStateCode: 'LAG', agentStateCode: 'LAG' });
+    const result = await h.service.sell('agent-1', { ...dto, stateOfPlayCode: 'LAG' });
+    expect(result.ticketRefs).toHaveLength(4);
+  });
+
+  it('refuses another state\'s draw before anything moves', async () => {
+    const h = harness({ floatNgn: 100_000, drawStateCode: 'ANA', agentStateCode: 'LAG' });
+    await expect(h.service.sell('agent-1', { ...dto, stateOfPlayCode: 'LAG' })).rejects.toThrow(
+      'Draw D-001 is for ANA; you can only sell draws for LAG',
+    );
+    expect(h.payments).toHaveLength(0);
+    expect(h.transfers).toHaveLength(0);
+  });
+
+  it('refuses a ticket whose state of play is not the draw\'s', async () => {
+    const h = harness({ floatNgn: 100_000, drawStateCode: 'LAG', agentStateCode: 'LAG' });
+    await expect(h.service.sell('agent-1', { ...dto, stateOfPlayCode: 'ANA' })).rejects.toThrow('is for LAG only');
+    expect(h.payments).toHaveLength(0);
+  });
+
+  it('national draws (from before per-state draws) still sell as before', async () => {
+    const h = harness({ floatNgn: 100_000, spendingEnabled: false, drawStateCode: null, agentStateCode: 'LAG' });
+    const result = await h.service.sell('agent-1', { ...dto, stateOfPlayCode: 'ANA' });
+    expect(result.ticketRefs).toHaveLength(4);
   });
 });

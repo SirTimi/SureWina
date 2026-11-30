@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Query,
   Header,
   Param,
   ParseUUIDPipe,
@@ -31,8 +32,9 @@ export class JackpotOffersController {
   @Header('Cache-Control', 'private, no-store')
   progress(
     @CurrentUser() user: CustomerJwtPayload,
+    @Query('state') state?: string,
   ) {
-    return this.offers.progress(user);
+    return this.offers.progress(user, state && /^[A-Za-z]{2,3}$/.test(state) ? state.toUpperCase() : undefined);
   }
 
   @Get('current')

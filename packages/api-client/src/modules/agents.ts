@@ -124,8 +124,9 @@ export class AgentsModule {
   }
 
   // The public list of open draws (one per product per slot, plus jackpots).
-  async activeDraws(): Promise<{ draws: DrawPublic[] }> {
-    return this.client.get('/draws/active', { skipAuth: true});
+  // With the agent's state: only that state's draws (and national ones).
+  async activeDraws(stateCode?: string): Promise<{ draws: DrawPublic[] }> {
+    return this.client.get('/draws/active', { skipAuth: true, query: stateCode ? { state: stateCode } : undefined });
   }
 
   async sell(input: {

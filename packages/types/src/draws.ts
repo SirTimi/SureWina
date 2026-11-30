@@ -49,6 +49,10 @@ export interface DrawPublic {
   // e.g. "SURE 100 · 12:00", or the old day name.
   drawName: string;
   drawShortCode: string;
+  // The state this draw is for (draws are separate per state); null for a
+  // national draw.
+  stateCode: string | null;
+  stateName: string | null;
 }
 
 export type DrawStateBreakdown = Record<string, number>;
@@ -83,6 +87,8 @@ export interface DrawResultPublic {
   prizeModel: 'SINGLE' | 'POOL' | 'STAGES';
   totalWinners: number;
   prizePoolNgn: NairaAmount | null;
+  // The state the draw was for; null for a national draw.
+  stateCode: string | null;
 }
 
 export interface DrawWinnerPublic {

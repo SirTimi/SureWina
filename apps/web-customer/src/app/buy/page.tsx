@@ -5,11 +5,14 @@ import { Button, Card, Container } from '@surewina/ui';
 import { formatNaira } from '@surewina/utils';
 import { api } from '@/lib/api';
 import { formatDrawDate, formatDrawTime } from '@/lib/draw-helpers';
+import { StatePicker } from '@/components/state-picker';
+import { drawStateContext } from '@/lib/chosen-state';
 
 
 
 export default async function BuyTicketChoicePage() {
-  const { draws } = await api.draws.listActive();
+  const stateContext = await drawStateContext();
+  const { draws } = await api.draws.listActive(stateContext.chosen);
 
   // Every open draw: each daily product for the current slot, and the jackpots.
   const dailyDraws = draws.filter((draw) => draw.drawType === 'DAILY_STANDARD');
@@ -31,6 +34,11 @@ export default async function BuyTicketChoicePage() {
             Pick a product. Each one has its own prizes, and sales close
             automatically before the draw.
           </p>
+          {stateContext.perState && (
+            <div className="mt-6 flex justify-center">
+              <StatePicker states={stateContext.states} chosen={stateContext.chosen} />
+            </div>
+          )}
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -39,7 +47,7 @@ export default async function BuyTicketChoicePage() {
               <TicketChoiceCard
                 key={dailyDraw.drawCode}
                 title={dailyDraw.productName ?? dailyDraw.prizeDescription}
-                eyebrow={dailyDraw.productName ? dailyDraw.drawName : 'Today’s draw'}
+                eyebrow={`${dailyDraw.productName ? dailyDraw.drawName : 'Today’s draw'}${dailyDraw.stateName ? ` · ${dailyDraw.stateName}` : ''}`}
                 description={dailyDraw.productName ? dailyDraw.prizeDescription : 'Buy a regular ticket for today’s named Surewina draw.'}
                 priceLabel={formatNaira(dailyDraw.ticketPriceNgn)}
                 scheduleLabel={`${formatDrawDate(dailyDraw.scheduledAt)} · ${formatDrawTime(
@@ -62,7 +70,7 @@ export default async function BuyTicketChoicePage() {
               <TicketChoiceCard
                 key={jackpotDraw.drawCode}
                 title={jackpotDraw.productName ?? 'Sure Jackpot'}
-                eyebrow={jackpotDraw.productName ? jackpotDraw.drawName : 'Saturday jackpot'}
+                eyebrow={`${jackpotDraw.productName ? jackpotDraw.drawName : 'Saturday jackpot'}${jackpotDraw.stateName ? ` · ${jackpotDraw.stateName}` : ''}`}
                 description={jackpotDraw.productName ? jackpotDraw.prizeDescription : 'Buy a direct jackpot ticket for the coming Saturday draw.'}
                 priceLabel={formatNaira(jackpotDraw.ticketPriceNgn)}
                 scheduleLabel={`${formatDrawDate(jackpotDraw.scheduledAt)} · ${formatDrawTime(

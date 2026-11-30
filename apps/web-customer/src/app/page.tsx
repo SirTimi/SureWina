@@ -8,14 +8,17 @@ import { TrustPanel } from '@/components/trust-panel';
 import { JackpotExplainer } from '@/components/jackpot-explainer';
 import { RecentWinners } from '@/components/recent-winners';
 import { MarqueeBar } from '@/components/marquee-bar';
+import { StatePicker } from '@/components/state-picker';
+import { drawStateContext } from '@/lib/chosen-state';
 
 
 // Draws change daily — never serve a build-time snapshot.
 export const revalidate = 60;
 
 export default async function HomePage() {
+  const stateContext = await drawStateContext();
   const [{ draws }, recentStats] = await Promise.all([
-    api.draws.listActive(),
+    api.draws.listActive(stateContext.chosen),
     api.stats.getRecentStats(),
   ]);
 
@@ -65,6 +68,12 @@ export default async function HomePage() {
             See all draws →
           </Link>
         </div>
+
+        {stateContext.perState && (
+          <div className="mb-6">
+            <StatePicker states={stateContext.states} chosen={stateContext.chosen} />
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

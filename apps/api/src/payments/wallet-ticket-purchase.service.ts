@@ -1,3 +1,4 @@
+import { ticketStateRefusal } from '../draws/draw-states.service';
 import {
   ConflictException,
   Injectable,
@@ -869,6 +870,12 @@ export class WalletTicketPurchaseService {
       );
     }
 
+    // Draws are separate per state: the ticket's state must be the draw's.
+    const stateRefusal = ticketStateRefusal(draw, dto.stateOfPlayCode);
+    if (stateRefusal) {
+      throw new ConflictException(stateRefusal);
+    }
+
     const amountNgn = promotionalOffer
       ? promotionalOffer.offerPriceNgn
       : draw.ticketPriceNgn * dto.quantity;
@@ -940,7 +947,8 @@ export class WalletTicketPurchaseService {
             buyerUserId: user.userId,
             ticketCount: input.quantity,
             sourceWalletPurchaseId: input.purchaseId,
-          },
+            stateCode: draw.stateCode,
+            },
         );
     }
 
