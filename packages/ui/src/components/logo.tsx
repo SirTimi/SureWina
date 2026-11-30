@@ -14,7 +14,7 @@ export function Logo({
   return (
     <div className={cn('inline-flex items-center gap-2', className)}>
       <img
-        src="/surewina-icon.webp"
+        src={inverted ? '/surewina-icon-light.webp' : '/surewina-icon.webp'}
         alt="Surewina"
         className="h-20 w-20 shrink-0 object-contain"
       />

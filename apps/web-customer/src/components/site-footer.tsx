@@ -38,7 +38,7 @@ export function SiteFooter() {
       <Container size="lg" className="max-w-[1400px] py-14">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
           <div>
-            <Logo/>
+            <Logo inverted />
 
             <p className="mt-5 max-w-md text-sm leading-relaxed text-white/75">
               Surewina is a regulated digital raffle platform for transparent product

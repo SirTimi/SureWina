@@ -342,7 +342,7 @@ export function Sidebar({ session }: { session: AdminSession }) {
   return (
     <aside className="hidden h-screen w-[260px] shrink-0 flex-col border-r border-white/5 bg-primary text-white lg:flex">
       <div className="flex h-16 items-center gap-3 border-b border-white/5 px-5">
-        <Logo />
+        <Logo inverted />
         <div className="leading-tight">
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-400">Admin</p>
           <p className="text-xs font-bold text-white/60">{roleLabel(session.tier)}</p>
