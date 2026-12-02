@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, Text } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 import { NavigationContainer, useFocusEffect } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 import { useAuth } from './auth';
+import { Icon, type IconName } from './icons';
 import type { HomeStackParams } from './routes';
 import { AddBankAccountScreen } from './screens/AddBankAccountScreen';
 import { WalletScreen } from './screens/WalletScreen';
@@ -13,27 +14,29 @@ import { WithdrawScreen } from './screens/WithdrawScreen';
 import { WithdrawalPinScreen } from './screens/WithdrawalPinScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { MoreScreen } from './screens/MoreScreen';
+import { PayoutScreen } from './screens/PayoutScreen';
 import { SellScreen } from './screens/SellScreen';
 import { SalesScreen } from './screens/SalesScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { LoadingScreen, OfflineScreen } from './screens/StatusScreens';
 import { colors } from './theme';
 
-// Final tabs: Home, Sell, Pay out (B4), Sales. Wallet opens from the Home
-// balance card (B3) and More moves to a Home header button when Pay out
-// arrives. No placeholder tabs.
+// Four tabs for the counter: Home, Sell, Pay out, Sales. Wallet opens from
+// the Home balance card; account and sign-out from the Home header.
 export type TabParams = {
   Home: undefined;
   Sell: undefined;
+  Payout: undefined;
   Sales: undefined;
-  More: undefined;
 };
 
 const Tab = createBottomTabNavigator<TabParams>();
 const HomeStack = createNativeStackNavigator<HomeStackParams>();
 
-function TabIcon({ glyph, focused }: { glyph: string; focused: boolean }) {
-  return <Text style={[styles.icon, focused && styles.iconFocused]}>{glyph}</Text>;
+function tabIcon(active: IconName, idle: IconName) {
+  return ({ focused, color }: { focused: boolean; color: string }) => (
+    <Icon name={focused ? active : idle} size={26} color={color} />
+  );
 }
 
 // On the terminal SureWina is the home screen: the Android back button on
@@ -66,6 +69,7 @@ function HomeTab() {
       <HomeStack.Screen name="Withdraw" component={WithdrawScreen} />
       <HomeStack.Screen name="AddBankAccount" component={AddBankAccountScreen} />
       <HomeStack.Screen name="WithdrawalPin" component={WithdrawalPinScreen} />
+      <HomeStack.Screen name="More" component={MoreScreen} />
     </HomeStack.Navigator>
   );
 }
@@ -87,22 +91,22 @@ function SignedInTabs() {
       <Tab.Screen
         name="Home"
         component={HomeTab}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="⌂" focused={focused} /> }}
+        options={{ tabBarIcon: tabIcon('home-variant', 'home-variant-outline') }}
       />
       <Tab.Screen
         name="Sell"
         component={SellScreen}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="◈" focused={focused} /> }}
+        options={{ tabBarIcon: tabIcon('ticket-confirmation', 'ticket-confirmation-outline') }}
+      />
+      <Tab.Screen
+        name="Payout"
+        component={PayoutScreen}
+        options={{ title: 'Pay out', tabBarIcon: tabIcon('trophy', 'trophy-outline') }}
       />
       <Tab.Screen
         name="Sales"
         component={SalesScreen}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="≡" focused={focused} /> }}
-      />
-      <Tab.Screen
-        name="More"
-        component={MoreScreen}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="⋯" focused={focused} /> }}
+        options={{ tabBarIcon: tabIcon('receipt-text', 'receipt-text-outline') }}
       />
     </Tab.Navigator>
   );
@@ -137,6 +141,4 @@ export function AppNavigator() {
 const styles = StyleSheet.create({
   bar: { paddingTop: 6, borderTopColor: colors.border },
   label: { fontSize: 12, fontWeight: '700' },
-  icon: { fontSize: 22, color: colors.muted },
-  iconFocused: { color: colors.blue },
 });

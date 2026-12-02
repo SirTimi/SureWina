@@ -7,6 +7,7 @@ export type HomeStackParams = {
   Withdraw: undefined;
   AddBankAccount: undefined;
   WithdrawalPin: undefined;
+  More: undefined;
 };
 
 export type HomeStackProps<K extends keyof HomeStackParams> = NativeStackScreenProps<HomeStackParams, K>;

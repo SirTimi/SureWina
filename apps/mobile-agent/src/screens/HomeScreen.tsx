@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { HomeStackParams } from '../routes';
+import { Icon } from '../icons';
 import { api, authorized, SessionExpiredError } from '../api';
 import { useAuth } from '../auth';
 import { messageOf, naira } from '../format';
@@ -57,7 +58,15 @@ export function HomeScreen() {
       >
         <View style={styles.homeHeading}>
           <Brand />
-          <Text style={styles.agentIdentifier}>{agent.agentCode}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Account ${agent.agentCode}: details and sign out`}
+            onPress={() => navigation.navigate('More')}
+            style={({ pressed }) => [styles.accountButton, pressed && styles.walletPressed]}
+          >
+            <Text style={styles.agentIdentifier}>{agent.agentCode}</Text>
+            <Icon name="account-circle-outline" size={26} />
+          </Pressable>
         </View>
         <Text style={styles.greeting}>Hello, {agent.fullName.split(' ')[0]}.</Text>
         <Text style={shared.bodyCopy}>Here is how your SureWina business is doing today.</Text>
@@ -80,7 +89,8 @@ export function HomeScreen() {
               <View style={styles.walletFooter}>
                 <View style={styles.walletLine} />
                 <Text style={styles.walletFootnote}>Live ledger balance</Text>
-                <Text style={styles.walletOpen}>Top up · statement ›</Text>
+                <Text style={styles.walletOpen}>Top up · statement</Text>
+                <Icon name="chevron-right" size={18} color={colors.yellow} />
               </View>
             </Pressable>
 
@@ -130,7 +140,7 @@ export function HomeScreen() {
             <View style={styles.salesCard}>
               {sales.length ? sales.map((sale, index) => (
                 <View key={sale.saleReference} style={[styles.saleRow, index < sales.length - 1 && styles.saleDivider]}>
-                  <View style={styles.saleIcon}><Text style={styles.saleIconText}>▣</Text></View>
+                  <View style={styles.saleIcon}><Icon name="ticket-outline" size={19} /></View>
                   <View style={styles.saleDetails}>
                     <Text style={styles.saleReference} numberOfLines={1}>{sale.saleReference}</Text>
                     <Text style={styles.saleMeta}>{sale.ticketCount} ticket(s) · {sale.buyerPhone}</Text>
@@ -161,6 +171,7 @@ const styles = StyleSheet.create({
   walletFootnote: { color: '#E1EAFE', fontSize: 12, flex: 1 },
   walletOpen: { color: colors.yellow, fontSize: 12, fontWeight: '800' },
   walletPressed: { opacity: 0.9 },
+  accountButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingLeft: 8 },
   sectionAside: { fontSize: 11, color: colors.muted, fontWeight: '700' },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11 },
   sellingCard: { padding: 16, borderRadius: 15, marginTop: 17, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
@@ -178,7 +189,6 @@ const styles = StyleSheet.create({
   saleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 71, gap: 11 },
   saleDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
   saleIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#E8EFFB', alignItems: 'center', justifyContent: 'center' },
-  saleIconText: { color: colors.blue, fontSize: 19 },
   saleDetails: { flex: 1, gap: 4 },
   saleReference: { fontSize: 12, fontWeight: '800', color: colors.blueDark },
   saleMeta: { fontSize: 11, color: colors.muted },

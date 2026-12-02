@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Icon } from './icons';
 import { colors } from './theme';
 import { shared } from './ui';
 
@@ -22,7 +23,8 @@ export function Page({
       >
         {onBack ? (
           <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} style={styles.back}>
-            <Text style={styles.backText}>‹ {backLabel}</Text>
+            <Icon name="chevron-left" size={24} />
+            <Text style={styles.backText}>{backLabel}</Text>
           </Pressable>
         ) : null}
         <Text style={shared.eyebrow}>{eyebrow}</Text>
@@ -117,7 +119,7 @@ export const layout = StyleSheet.create({
 
 const styles = StyleSheet.create({
   body: { padding: 20, paddingBottom: 40, gap: 10 },
-  back: { alignSelf: 'flex-start', paddingVertical: 6, marginBottom: 4 },
+  back: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingRight: 10, marginLeft: -6, marginBottom: 4 },
   backText: { color: colors.blue, fontWeight: '800', fontSize: 15 },
   title: { fontSize: 28, fontWeight: '800', letterSpacing: -1, color: colors.blueDark, marginBottom: 8 },
   section: { marginTop: 14, gap: 10 },

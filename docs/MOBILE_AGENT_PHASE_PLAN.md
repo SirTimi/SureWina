@@ -13,7 +13,7 @@ Android first, React Native + Expo. The existing Next.js agent portal is referen
 | B1 | Sell: product picker, quantity, customer phone, confirm, success; double-sale protection; keep screen on while selling | One controlled sale debits once; forced network drop does not duplicate. Built in 0.3.0: device sale ID (`clientSaleId`) saved before sending; the API returns the earlier sale on a retry; to verify on the terminal |
 | B2 | Receipts: built-in printer, ticket QR, sales history, reprint, share | Printed receipt QR verifies the ticket. Built in 0.4.0: one slip per ticket on the Noryox printer (nyx-printer-react-native, patched: bold, no QUERY_ALL_PACKAGES, safe unbind, types), QR to surewina.com/lookup, Sales tab with reprint (marked REPRINT) and share; to verify on the terminal |
 | B3 | Wallet: balance, history, funding account, withdrawals with PIN | Sandbox top-up arrives; wrong PIN / low balance refused. Built in 0.5.0: Wallet from the Home balance card (balance, Monnify top-up in an in-app browser with the result checked on return, recent top-ups, statement); bank-transfer Float for agents on it (account number with copy, BVN issue, withdraw with PIN and retry-safe request ID, bank accounts, PIN set/change/reset); to verify on the terminal |
-| B4 | Prize payout: QR scan or reference, eligibility, pay once, reimbursement | Paid once; second attempt and ineligible tickets refused |
+| B4 | Prize payout: QR scan or reference, eligibility, pay once, reimbursement | Paid once; second attempt and ineligible tickets refused. Built in 0.6.0: Pay out tab, camera QR scan (reads the ref from the printed ticket's check link) or typed ref, clear verdicts (winner, already paid, draw not yet held, over the agent limit), two checks before paying, retry by the same agent returns the earlier payment, payout slip with signature line; to verify on the terminal |
 | B5 | Commission, performance, daily records | Totals match the sales made |
 | B6 | Profile, announcements, push notifications | Notifications arrive on the terminal |
 | B7 | App lock, forced update, over-the-air updates, crash reporting, pilot with 5 to 10 agents | Full regression on the terminal |
@@ -28,4 +28,4 @@ Android first, React Native + Expo. The existing Next.js agent portal is referen
 
 ## Navigation (final)
 
-Four tabs: **Home** (balance, today, earnings), **Sell**, **Pay out** (B4), **Sales**. Wallet top-up and history open from the Home balance card (B3); account details and sign-out (More) move to a button in the Home header when Pay out arrives. Until then More stays as a tab.
+Four tabs: **Home** (balance, today, earnings), **Sell**, **Pay out**, **Sales**, with Material Community Icons. Wallet opens from the Home balance card; account details and sign-out from the account button in the Home header (done in 0.6.0).

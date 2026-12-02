@@ -3,7 +3,7 @@
     "name": "SureWina Agent",
     "slug": "surewina-agent",
     "scheme": "surewina-agent",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
@@ -13,7 +13,7 @@
         "monochromeImage": "./assets/adaptive-icon-mono.png",
         "backgroundColor": "#FFFFFF"
       },
-      "versionCode": 6,
+      "versionCode": 7,
       "intentFilters": [
         {
           "action": "MAIN",
@@ -33,6 +33,13 @@
           "imageWidth": 260,
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SureWina Agent uses the camera to scan the QR code on tickets when paying prizes.",
+          "recordAudioAndroid": false
         }
       ]
     ],

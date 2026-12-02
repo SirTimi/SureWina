@@ -215,6 +215,10 @@ export class AgentsModule {
     claimStatus: string | null;
     agentPayableMaxNgn: number;
     agentPayable: boolean;
+    alreadyPaid?: boolean;
+    paidAt?: string | null;
+    drawStatus?: string;
+    drawScheduledAt?: string;
     reason: string | null;
   }> {
     return this.client.post('/agent/prizes/lookup', { ticketRef });
@@ -227,6 +231,10 @@ export class AgentsModule {
     amountNgn: number;
     walletCreditedNgn: number;
     walletBalanceNgn: number;
+    paidAt?: string | null;
+    // True when this agent had already paid it: the earlier payment,
+    // returned again; nothing new was paid or credited.
+    replayed?: boolean;
   }> {
     return this.client.post('/agent/prizes/log-payment', { ticketRef });
   }

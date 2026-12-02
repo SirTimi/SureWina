@@ -7,6 +7,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { AgentSalePrint } from '@surewina/api-client';
 import { api, authorized, SessionExpiredError } from '../api';
 import { useAuth } from '../auth';
+import { Icon } from '../icons';
 import { messageOf, naira } from '../format';
 import { ReceiptActions } from '../receipt-actions';
 import { watStamp } from '../receipt';
@@ -97,7 +98,7 @@ export function SalesScreen() {
                 {item.soldAt ? watStamp(item.soldAt) : 'Time not recorded'} · {item.buyerPhone}
               </Text>
             </View>
-            <Text style={styles.chevron}>›</Text>
+            <Icon name="chevron-right" size={24} color={colors.muted} />
           </Pressable>
         )}
         ListFooterComponent={
@@ -124,7 +125,8 @@ function SaleDetail({ row, onBack }: { row: SaleRow; onBack: () => void }) {
     <SafeAreaView style={shared.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.body}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back to sales" onPress={onBack} style={styles.back}>
-          <Text style={styles.backText}>‹ Sales</Text>
+          <Icon name="chevron-left" size={24} />
+          <Text style={styles.backText}>Sales</Text>
         </Pressable>
         <Text style={shared.eyebrow}>SALE</Text>
         <Text style={styles.title}>{sale ? sale.drawName : `${row.ticketCount} ticket${row.ticketCount > 1 ? 's' : ''}`}</Text>
@@ -174,9 +176,8 @@ const styles = StyleSheet.create({
   rowInfo: { flex: 1, gap: 4 },
   rowTitle: { fontSize: 15, fontWeight: '800', color: colors.blueDark },
   rowMeta: { fontSize: 12, color: colors.muted },
-  chevron: { fontSize: 26, color: colors.muted },
   footer: { paddingVertical: 12, alignItems: 'center', gap: 8 },
-  back: { alignSelf: 'flex-start', paddingVertical: 6, marginBottom: 4 },
+  back: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingRight: 10, marginLeft: -6, marginBottom: 4 },
   backText: { color: colors.blue, fontWeight: '800', fontSize: 15 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 11 },
   lineDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },

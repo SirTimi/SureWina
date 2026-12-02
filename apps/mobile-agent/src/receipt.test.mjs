@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSaleReceipts, lookupUrl, saleShareText, watStamp } from './receipt.ts';
+import { printable, buildPayoutReceipt, buildSaleReceipts, lookupUrl, saleShareText, watStamp } from './receipt.ts';
 
 const sale = {
   saleReference: 'SW-AGT-3f0b6a52-6c1e-4b8e-9d3a-0c1f2e3d4a5b',
@@ -62,4 +62,20 @@ test('the receipt carries the licence line and the agent, and no naira sign the 
 test('share text lists every ticket with its check link', () => {
   const text = saleShareText(sale, 'AG042');
   for (const ref of sale.tickets) assert.ok(text.includes(`${ref}  ${lookupUrl(ref)}`));
+});
+
+test('a payout slip shows the ticket, amount (no naira sign), agent and a signature line', () => {
+  const slip = buildPayoutReceipt({
+    ticketRef: 'SW-AB12-CD34', amountNgn: 9000, reference: 'AGT-CASH-AG042-1', paidAt: '2026-12-03T13:05:00.000Z',
+    agentCode: 'AG042', prizeDescription: 'Item worth N9,000',
+  });
+  const all = JSON.stringify(slip);
+  assert.ok(all.includes('NGN 9,000') && all.includes('SW-AB12-CD34') && all.includes('AG042'));
+  assert.ok(all.includes('Customer signature'));
+  assert.ok(!all.includes('₦'));
+  assert.equal(slip.at(-1).kind, 'feed');
+});
+
+test('text is made printable: no naira sign or curly punctuation', () => {
+  assert.equal(printable('Item worth ₦9,000 — “nice”'), 'Item worth NGN 9,000 - "nice"');
 });

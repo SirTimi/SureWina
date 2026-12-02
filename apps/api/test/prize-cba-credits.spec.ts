@@ -290,12 +290,13 @@ describe('Phase 8: agent-paid prize reimbursed to CBA Earnings', () => {
       transfers.service as unknown as WitmangoTransferService,
     );
 
-    // The ticket lookup reads draws and tickets; reuse the claim directly.
+    // The ticket lookup reads draws and tickets; reuse the claim directly
+    // (as it stands at each call).
     jest
       .spyOn(service as any, 'resolve')
-      .mockResolvedValue({ claim: { ...claim }, maxNgn: 50_000 });
+      .mockImplementation(async () => ({ claim: { ...claim }, maxNgn: 50_000 }));
 
-    return { service, claim, transfers, accounting, audit };
+    return { service, claim, prisma, transfers, accounting, audit };
   }
 
   it('repays the agent into Earnings from the sales account, not the ledger wallet', async () => {
@@ -351,3 +352,78 @@ describe('Phase 8: agent-paid prize reimbursed to CBA Earnings', () => {
     expect(h.transfers.rows).toHaveLength(0);
   });
 });
+
+describe('Agent prize payout: paid once, and a retry says so', () => {
+  function payoutHarness() {
+    const claim: Row = {
+      claimId: 'claim-5',
+      winnerTicketRef: 'SW-TKT-5',
+      status: PrizeClaimStatus.NOTIFIED,
+      claimTypeSelectedAt: null,
+      grossPrizeValueNgn: 9_000,
+      whtAmountNgn: 0,
+      netPrizeValueNgn: 9_000,
+      prizeAccrualLedgerTxnId: null,
+      agentPayoutLedgerTxnId: null,
+      paidByAgentId: null,
+      paidByAgentAt: null,
+      payoutReference: null,
+    };
+    const prisma: Row = {
+      agent: {
+        findUnique: async ({ where }: { where: Row }) => ({
+          agentId: where.agentId, agentCode: where.agentId === 'agent-1' ? 'AG001' : 'AG002', status: AgentStatus.ACTIVE,
+        }),
+      },
+      prizeClaim: {
+        findUnique: jest.fn(async () => ({ ...claim })),
+        update: jest.fn(async ({ data }: { data: Row }) => Object.assign(claim, data)),
+      },
+      $queryRaw: jest.fn(async () => []),
+    };
+    prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
+    const accounting = { recordAgentPrizePayoutInTransaction: jest.fn() };
+    const service = new AgentPrizesService(
+      prisma as unknown as PrismaService,
+      { write: jest.fn(async () => undefined) } as unknown as AuditService,
+      {} as ConfigService,
+      { recordForClaim: jest.fn(async () => undefined) } as unknown as WhtDeductionService,
+      { getNumber: async () => 50_000 } as unknown as SettingsService,
+      accounting as unknown as AgentAccountingService,
+      {
+        ensureAgentWallet: async () => ({ walletId: 'agent-wallet-1' }),
+        getWallet: async () => ({ availableNgn: 12_345 }),
+      } as unknown as WalletService,
+      { getState: async () => 'NONE' } as unknown as WitmangoWalletLinkService,
+      fakeTransfers([], false).service as unknown as WitmangoTransferService,
+    );
+    jest
+      .spyOn(service as any, 'resolve')
+      .mockImplementation(async () => ({ claim: { ...claim }, maxNgn: 50_000 }));
+    return { service, claim, accounting };
+  }
+
+  it('a retry by the same agent returns the first payment and pays nothing more', async () => {
+    const h = payoutHarness();
+    const first = await h.service.logPayment('agent-1', 'SW-TKT-5');
+    const again = await h.service.logPayment('agent-1', 'SW-TKT-5');
+
+    expect(first.replayed).toBe(false);
+    expect(again.replayed).toBe(true);
+    expect(again.reference).toBe(first.reference);
+    expect(again.amountNgn).toBe(9_000);
+    expect(again.walletCreditedNgn).toBe(0);
+    expect(h.accounting.recordAgentPrizePayoutInTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('another agent cannot pay it again', async () => {
+    const h = payoutHarness();
+    await h.service.logPayment('agent-1', 'SW-TKT-5');
+
+    await expect(h.service.logPayment('agent-2', 'SW-TKT-5')).rejects.toThrow(
+      'This prize can no longer be paid by an agent',
+    );
+    expect(h.accounting.recordAgentPrizePayoutInTransaction).toHaveBeenCalledTimes(1);
+  });
+});
+

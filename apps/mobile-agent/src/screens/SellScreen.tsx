@@ -9,6 +9,7 @@ import * as Crypto from 'expo-crypto';
 import type { DrawPublic } from '@surewina/types';
 import { api, authorized, SessionExpiredError } from '../api';
 import { useAuth } from '../auth';
+import { Icon } from '../icons';
 import { messageOf, naira } from '../format';
 import { normalizeNigerianPhone } from '../phone';
 import { ReceiptActions } from '../receipt-actions';
@@ -268,9 +269,9 @@ export function SellScreen() {
       <Screen title={drawLabel(draw)} eyebrow="STEP 2 OF 3" onBack={() => { setStep('pick'); setError(null); }}>
         <Text style={styles.fieldLabel}>Number of tickets</Text>
         <View style={styles.stepper}>
-          <StepButton label="−" onPress={() => setQuantity((q) => clampQuantity(q - 1))} disabled={quantity <= 1} />
+          <StepButton icon="minus" label="One fewer ticket" onPress={() => setQuantity((q) => clampQuantity(q - 1))} disabled={quantity <= 1} />
           <Text style={styles.quantity}>{quantity}</Text>
-          <StepButton label="+" onPress={() => setQuantity((q) => clampQuantity(q + 1))} disabled={quantity >= MAX_TICKETS} />
+          <StepButton icon="plus" label="One more ticket" onPress={() => setQuantity((q) => clampQuantity(q + 1))} disabled={quantity >= MAX_TICKETS} />
         </View>
         <View style={styles.chips}>
           {QUICK_QUANTITIES.map((q) => (
@@ -366,7 +367,8 @@ function Screen({
       >
         {onBack ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.back}>
-            <Text style={styles.backText}>‹ Back</Text>
+            <Icon name="chevron-left" size={24} />
+            <Text style={styles.backText}>Back</Text>
           </Pressable>
         ) : null}
         <Text style={shared.eyebrow}>{eyebrow}</Text>
@@ -396,16 +398,16 @@ function DrawCard({ draw, onPress, featured = false }: { draw: DrawPublic; onPre
   );
 }
 
-function StepButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled: boolean }) {
+function StepButton({ icon, label, onPress, disabled }: { icon: 'plus' | 'minus'; label: string; onPress: () => void; disabled: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label === '+' ? 'One more ticket' : 'One fewer ticket'}
+      accessibilityLabel={label}
       onPress={onPress}
       disabled={disabled}
       style={[styles.stepButton, disabled && styles.disabled]}
     >
-      <Text style={styles.stepButtonText}>{label}</Text>
+      <Icon name={icon} size={30} />
     </Pressable>
   );
 }
@@ -421,7 +423,7 @@ function Row({ label, value, last = false }: { label: string; value: string; las
 
 const styles = StyleSheet.create({
   body: { padding: 20, paddingBottom: 40, gap: 10 },
-  back: { alignSelf: 'flex-start', paddingVertical: 6, marginBottom: 4 },
+  back: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingRight: 10, marginLeft: -6, marginBottom: 4 },
   backText: { color: colors.blue, fontWeight: '800', fontSize: 15 },
   title: { fontSize: 28, fontWeight: '800', letterSpacing: -1, color: colors.blueDark, marginBottom: 8 },
   group: { marginTop: 8, fontSize: 13, fontWeight: '800', color: colors.muted, letterSpacing: 0.4 },
@@ -447,7 +449,6 @@ const styles = StyleSheet.create({
     width: 64, height: 64, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1,
     borderColor: colors.border, alignItems: 'center', justifyContent: 'center',
   },
-  stepButtonText: { fontSize: 30, fontWeight: '800', color: colors.blue },
   disabled: { opacity: 0.4 },
   quantity: { flex: 1, textAlign: 'center', fontSize: 44, fontWeight: '900', color: colors.blueDark },
   chips: { flexDirection: 'row', gap: 8 },

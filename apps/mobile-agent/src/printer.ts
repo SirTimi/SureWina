@@ -1,6 +1,6 @@
 import { NativeModules, Platform } from 'react-native';
 import NyxPrinter, { BitmapType, PrintAlign } from 'nyx-printer-react-native';
-import type { Align, ReceiptCommand } from './receipt';
+import { printable, type Align, type ReceiptCommand } from './receipt';
 import { RECEIPT_LOGO_PNG_BASE64 } from './receipt-logo';
 
 // The terminal's built-in thermal printer (Noryox printer service). On a
@@ -73,7 +73,7 @@ async function send(command: ReceiptCommand): Promise<void> {
       await NyxPrinter.printBitmap(RECEIPT_LOGO_PNG_BASE64, BitmapType.BLACK_WHITE, PrintAlign.CENTER);
       return;
     case 'text':
-      await NyxPrinter.printText(command.text, {
+      await NyxPrinter.printText(printable(command.text), {
         textSize: command.size ?? 24,
         align: ALIGN[command.align ?? 'left'],
         ...(command.bold ? { style: STYLE_BOLD } : {}),
@@ -81,7 +81,7 @@ async function send(command: ReceiptCommand): Promise<void> {
       return;
     case 'pair':
       await NyxPrinter.printTableText(
-        [command.label, command.value],
+        [printable(command.label), printable(command.value)],
         [2, 3],
         [{ textSize: 22, align: PrintAlign.LEFT }, { textSize: 22, align: PrintAlign.RIGHT }],
       );

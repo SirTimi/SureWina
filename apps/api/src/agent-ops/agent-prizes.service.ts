@@ -12,6 +12,7 @@ import {
   CbaTransferPurpose,
   CbaTransferStatus,
   ClaimType,
+  DrawStatus,
   PrizeClaimStatus,
   Prisma,
   WitmangoWalletPurpose,
@@ -54,6 +55,8 @@ export class AgentPrizesService {
       !!claim &&
       AGENT_PAYABLE.includes(claim.status) &&
       claim.grossPrizeValueNgn <= maxNgn;
+    const drawn = ticket.draw.status === DrawStatus.COMPLETED;
+    const alreadyPaid = claim?.status === PrizeClaimStatus.CASH_PAID;
 
     return {
       ticketRef: ticket.ticketRef,
@@ -64,9 +67,17 @@ export class AgentPrizesService {
       claimStatus: claim?.status ?? null,
       agentPayableMaxNgn: maxNgn,
       agentPayable: payable,
+      alreadyPaid,
+      paidAt: alreadyPaid ? claim?.paidByAgentAt?.toISOString() ?? null : null,
+      drawStatus: ticket.draw.status,
+      drawScheduledAt: ticket.draw.scheduledAt.toISOString(),
       reason: !ticket.isWinner
-        ? 'Not a winning ticket'
-        : !claim
+        ? drawn
+          ? 'Not a winning ticket'
+          : 'The draw for this ticket has not taken place yet'
+        : alreadyPaid
+          ? 'This prize has already been paid'
+          : !claim
           ? 'No claim record yet — try again shortly'
           : !AGENT_PAYABLE.includes(claim.status)
             ? `Claim is ${claim.status} — must be settled through the app`
@@ -84,6 +95,12 @@ export class AgentPrizesService {
 
     const { claim, maxNgn } = await this.resolve(ticketRefRaw);
     if (!claim) throw new NotFoundException('No claim found for this ticket');
+
+    // A retry by the agent who already paid it (the answer was lost on the
+    // way back): return that payment, so they know it went through.
+    const earlier = await this.earlierPaymentBy(agentId, claim);
+    if (earlier) return earlier;
+
     if (claim.grossPrizeValueNgn > maxNgn) {
       throw new ConflictException('Prize exceeds the agent-payable limit');
     }
@@ -106,100 +123,115 @@ export class AgentPrizesService {
           }
         : null;
 
-    const payout = await this.prisma.$transaction(
-      async (tx) => {
-        await tx.$queryRaw`
-          SELECT "claim_id"
-          FROM "prize_claims"
-          WHERE "claim_id" = ${claim.claimId}
-          FOR UPDATE
-        `;
+    let payout: { amountNgn: number; reimbursementId: string | null };
+    try {
+      payout = await this.prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`
+            SELECT "claim_id"
+            FROM "prize_claims"
+            WHERE "claim_id" = ${claim.claimId}
+            FOR UPDATE
+          `;
 
-        const current = await tx.prizeClaim.findUnique({
-          where: { claimId: claim.claimId },
-          select: {
-            claimId: true,
-            winnerTicketRef: true,
-            status: true,
-            claimTypeSelectedAt: true,
-            grossPrizeValueNgn: true,
-            whtAmountNgn: true,
-            netPrizeValueNgn: true,
-            prizeAccrualLedgerTxnId: true,
-            agentPayoutLedgerTxnId: true,
-          },
-        });
-
-        if (!current) {
-          throw new NotFoundException('Claim not found');
-        }
-
-        if (!AGENT_PAYABLE.includes(current.status)) {
-          throw new ConflictException(
-            'This prize can no longer be paid by an agent',
-          );
-        }
-
-        if (current.grossPrizeValueNgn > maxNgn) {
-          throw new ConflictException(
-            'Prize exceeds the agent-payable limit',
-          );
-        }
-
-        // CBA: the reimbursement is written down here, with the claim, and
-        // sent after the commit. The cash has already been handed over, so
-        // the claim is paid either way; a reimbursement that does not post
-        // is owed to the agent, never a reason to undo the payment.
-        const reimbursement = cba
-          ? await this.cbaTransfers.createInTransaction(tx, {
-              purpose: CbaTransferPurpose.PRIZE_REIMBURSEMENT,
-              walletId: wallet.walletId,
-              from: cba.sales,
-              to: this.cbaTransfers.endpoint(cba.earnings),
-              amountNgn: current.netPrizeValueNgn,
-              prizeClaimId: current.claimId,
-            })
-          : null;
-
-        if (!reimbursement) {
-          await this.agentAccounting.recordAgentPrizePayoutInTransaction(
-            tx,
-            {
-              claim: current,
-              agentId,
-              walletId: wallet.walletId,
-              reference,
-              occurredAt: paidAt,
+          const current = await tx.prizeClaim.findUnique({
+            where: { claimId: claim.claimId },
+            select: {
+              claimId: true,
+              winnerTicketRef: true,
+              status: true,
+              claimTypeSelectedAt: true,
+              grossPrizeValueNgn: true,
+              whtAmountNgn: true,
+              netPrizeValueNgn: true,
+              prizeAccrualLedgerTxnId: true,
+              agentPayoutLedgerTxnId: true,
             },
-          );
-        }
+          });
 
-        await tx.prizeClaim.update({
-          where: { claimId: current.claimId },
-          data: {
-            status: PrizeClaimStatus.CASH_PAID,
-            claimType: ClaimType.CASH,
-            claimTypeSelectedAt:
-              current.claimTypeSelectedAt ?? paidAt,
-            payoutReference: reference,
-            payoutInitiatedAt: paidAt,
-            payoutCompletedAt: paidAt,
-            fulfilledAt: paidAt,
-            paidByAgentId: agentId,
-            paidByAgentAt: paidAt,
-          },
-        });
+          if (!current) {
+            throw new NotFoundException('Claim not found');
+          }
 
-        return {
-          amountNgn: current.netPrizeValueNgn,
-          reimbursementId: reimbursement?.transferId ?? null,
-        };
-      },
-      {
-        isolationLevel:
-          Prisma.TransactionIsolationLevel.Serializable,
-      },
-    );
+          if (!AGENT_PAYABLE.includes(current.status)) {
+            throw new ConflictException(
+              'This prize can no longer be paid by an agent',
+            );
+          }
+
+          if (current.grossPrizeValueNgn > maxNgn) {
+            throw new ConflictException(
+              'Prize exceeds the agent-payable limit',
+            );
+          }
+
+          // CBA: the reimbursement is written down here, with the claim, and
+          // sent after the commit. The cash has already been handed over, so
+          // the claim is paid either way; a reimbursement that does not post
+          // is owed to the agent, never a reason to undo the payment.
+          const reimbursement = cba
+            ? await this.cbaTransfers.createInTransaction(tx, {
+                purpose: CbaTransferPurpose.PRIZE_REIMBURSEMENT,
+                walletId: wallet.walletId,
+                from: cba.sales,
+                to: this.cbaTransfers.endpoint(cba.earnings),
+                amountNgn: current.netPrizeValueNgn,
+                prizeClaimId: current.claimId,
+              })
+            : null;
+
+          if (!reimbursement) {
+            await this.agentAccounting.recordAgentPrizePayoutInTransaction(
+              tx,
+              {
+                claim: current,
+                agentId,
+                walletId: wallet.walletId,
+                reference,
+                occurredAt: paidAt,
+              },
+            );
+          }
+
+          await tx.prizeClaim.update({
+            where: { claimId: current.claimId },
+            data: {
+              status: PrizeClaimStatus.CASH_PAID,
+              claimType: ClaimType.CASH,
+              claimTypeSelectedAt:
+                current.claimTypeSelectedAt ?? paidAt,
+              payoutReference: reference,
+              payoutInitiatedAt: paidAt,
+              payoutCompletedAt: paidAt,
+              fulfilledAt: paidAt,
+              paidByAgentId: agentId,
+              paidByAgentAt: paidAt,
+            },
+          });
+
+          return {
+            amountNgn: current.netPrizeValueNgn,
+            reimbursementId: reimbursement?.transferId ?? null,
+          };
+        },
+        {
+          isolationLevel:
+            Prisma.TransactionIsolationLevel.Serializable,
+        },
+      );
+    } catch (error) {
+      // Two taps at once: the second finds it paid (or loses the
+      // serializable race). If this agent paid it, answer with that payment.
+      if (
+        error instanceof ConflictException ||
+        (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')
+      ) {
+        const now = await this.prisma.prizeClaim.findUnique({ where: { claimId: claim.claimId } });
+        const again = now ? await this.earlierPaymentBy(agentId, now) : null;
+        if (again) return again;
+      }
+      throw error;
+    }
 
     await this.whtDeductions.recordForClaim(claim.claimId);
 
@@ -282,6 +314,44 @@ export class AgentPrizesService {
       fundingSource,
       // CBA only: whether the reimbursement reached Earnings.
       reimbursementStatus,
+      paidAt: paidAt.toISOString(),
+      replayed: false,
+    };
+  }
+
+  // The payment this agent already made for this claim, answered again.
+  private async earlierPaymentBy(
+    agentId: string,
+    claim: {
+      status: PrizeClaimStatus;
+      paidByAgentId: string | null;
+      payoutReference: string | null;
+      paidByAgentAt: Date | null;
+      winnerTicketRef: string;
+      netPrizeValueNgn: number;
+    },
+  ) {
+    if (
+      claim.status !== PrizeClaimStatus.CASH_PAID ||
+      claim.paidByAgentId !== agentId ||
+      !claim.payoutReference
+    ) {
+      return null;
+    }
+    const wallet = await this.wallets.ensureAgentWallet(agentId);
+    const balance = await this.wallets.getWallet(wallet.walletId);
+    return {
+      paid: true,
+      reference: claim.payoutReference,
+      ticketRef: claim.winnerTicketRef,
+      amountNgn: claim.netPrizeValueNgn,
+      // Credited with the first payment, not again now.
+      walletCreditedNgn: 0,
+      walletBalanceNgn: balance.availableNgn,
+      fundingSource: null,
+      reimbursementStatus: null,
+      paidAt: claim.paidByAgentAt?.toISOString() ?? null,
+      replayed: true,
     };
   }
 
@@ -289,7 +359,11 @@ export class AgentPrizesService {
     const ticketRef = ticketRefRaw.toUpperCase();
     const ticket = await this.prisma.ticket.findUnique({
       where: { ticketRef },
-      select: { ticketRef: true, isWinner: true },
+      select: {
+        ticketRef: true,
+        isWinner: true,
+        draw: { select: { status: true, scheduledAt: true } },
+      },
     });
     if (!ticket) throw new NotFoundException('Ticket not found');
 
