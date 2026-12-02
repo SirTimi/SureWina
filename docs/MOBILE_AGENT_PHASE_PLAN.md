@@ -11,7 +11,7 @@ Android first, React Native + Expo. The existing Next.js agent portal is referen
 | B0a | Tab navigation, home dashboard, More (profile, version, sign-out), home-screen (launcher) mode, HTTPS-only release builds, local `index.ts` entry | Sign in by real SMS, restart keeps session, sign-out, suspended agent refused, offline screen; set as Home app and reboot opens SureWina |
 | B0b | Kiosk lock (device owner + lock task) with supervisor PIN unlock to Settings | Agent cannot leave the app; supervisor can reach Wi-Fi settings and return |
 | B1 | Sell: product picker, quantity, customer phone, confirm, success; double-sale protection; keep screen on while selling | One controlled sale debits once; forced network drop does not duplicate. Built in 0.3.0: device sale ID (`clientSaleId`) saved before sending; the API returns the earlier sale on a retry; to verify on the terminal |
-| B2 | Receipts: built-in printer, ticket QR, sales history, reprint, share | Printed receipt QR verifies the ticket |
+| B2 | Receipts: built-in printer, ticket QR, sales history, reprint, share | Printed receipt QR verifies the ticket. Built in 0.4.0: one slip per ticket on the Noryox printer (nyx-printer-react-native, patched: bold, no QUERY_ALL_PACKAGES, safe unbind, types), QR to surewina.com/lookup, Sales tab with reprint (marked REPRINT) and share; to verify on the terminal |
 | B3 | Wallet: balance, history, funding account, withdrawals with PIN | Sandbox top-up arrives; wrong PIN / low balance refused |
 | B4 | Prize payout: QR scan or reference, eligibility, pay once, reimbursement | Paid once; second attempt and ineligible tickets refused |
 | B5 | Commission, performance, daily records | Totals match the sales made |
@@ -25,3 +25,7 @@ Android first, React Native + Expo. The existing Next.js agent portal is referen
 - Refresh JWTs rotate atomically and are held in device SecureStore. Agent JWT verification checks active Redis session and current agent status.
 - No mobile sale or payout buttons are enabled in Phase 1; prevent accidental live-money testing.
 - Validate and commit regenerated `pnpm-lock.yaml` after dependency installation. CI frozen installs will fail until this is done.
+
+## Navigation (final)
+
+Four tabs: **Home** (balance, today, earnings), **Sell**, **Pay out** (B4), **Sales**. Wallet top-up and history open from the Home balance card (B3); account details and sign-out (More) move to a button in the Home header when Pay out arrives. Until then More stays as a tab.

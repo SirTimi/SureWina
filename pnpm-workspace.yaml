@@ -12,3 +12,6 @@ onlyBuiltDependencies:
   - prisma
   - sharp
   - unrs-resolver
+
+patchedDependencies:
+  nyx-printer-react-native@1.0.2: patches/nyx-printer-react-native@1.0.2.patch

@@ -11,6 +11,7 @@ import { api, authorized, SessionExpiredError } from '../api';
 import { useAuth } from '../auth';
 import { messageOf, naira } from '../format';
 import { normalizeNigerianPhone } from '../phone';
+import { ReceiptActions } from '../receipt-actions';
 import { clearPendingSale, readPendingSale, savePendingSale, type PendingSale } from '../pending-sale';
 import {
   MAX_TICKETS, QUICK_QUANTITIES, clampQuantity, classifySaleFailure, formatDrawTime, saleTotals,
@@ -214,11 +215,18 @@ export function SellScreen() {
         </View>
         <Text style={styles.note}>
           {result.customerNotified
-            ? `The ticket numbers are sent by SMS to ${result.customerPhone ?? 'the customer'}.`
-            : 'No phone number was given: read the ticket numbers to the customer.'}
+            ? `The ticket numbers are also sent by SMS to ${result.customerPhone ?? 'the customer'}.`
+            : 'No phone number was given: hand over the printed tickets or share them.'}
           {result.replayed ? ' This sale had already gone through; these are its tickets.' : ''}
         </Text>
-        <PrimaryButton label="New sale" onPress={reset} />
+        {/* Prints straight away on the terminal; a replayed sale was most
+            likely printed already, so it waits for a tap and marks REPRINT. */}
+        <ReceiptActions
+          saleReference={result.saleReference}
+          autoPrint={!result.replayed}
+          alreadyPrinted={!!result.replayed}
+        />
+        <TextButton label="New sale" onPress={reset} />
       </Screen>
     );
   }

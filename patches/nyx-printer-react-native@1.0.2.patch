@@ -1,0 +1,80 @@
+diff --git a/android/src/main/AndroidManifest.xml b/android/src/main/AndroidManifest.xml
+index 9c85070b7dfadd7875c638f94612f7b89a207efb..99198e56dddf0dfddab17db6c3b835e47901cc9e 100644
+--- a/android/src/main/AndroidManifest.xml
++++ b/android/src/main/AndroidManifest.xml
+@@ -1,6 +1,5 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+           package="com.nyxprinterreactnative">
+-  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+   <queries>
+     <package android:name="com.incar.printerservice"/>
+     <package android:name="net.nyx.printerservice"/>
+diff --git a/android/src/main/java/com/nyxprinterreactnative/NyxPrinterModule.kt b/android/src/main/java/com/nyxprinterreactnative/NyxPrinterModule.kt
+index c6453edab972c1bc997395a3466691f3a83061c5..074ad616a3745184069c74f1cff4e1f7e66252d4 100644
+--- a/android/src/main/java/com/nyxprinterreactnative/NyxPrinterModule.kt
++++ b/android/src/main/java/com/nyxprinterreactnative/NyxPrinterModule.kt
+@@ -65,7 +65,14 @@ class NyxPrinterModule(private val reactContext: ReactApplicationContext) :
+   }
+ 
+   private fun unbindService(context: Context) {
+-    context.unbindService(connService)
++    // Never bound on a device without the printer service: unbinding
++    // would throw and crash the app on close.
++    if (printerService == null) return
++    try {
++      context.unbindService(connService)
++    } catch (e: IllegalArgumentException) {
++      Log.w("PrinterPlugin", "Printer service was not bound")
++    }
+   }
+ 
+   private val qscReceiver: BroadcastReceiver = object : BroadcastReceiver() {
+@@ -396,6 +403,9 @@ class NyxPrinterModule(private val reactContext: ReactApplicationContext) :
+     if (map.hasKey("align")) {
+       format.ali = map.getInt("align")
+     }
++    if (map.hasKey("style")) {
++      format.style = map.getInt("style")
++    }
+     if (map.hasKey("font")) {
+       val font = map.getString("font")
+       format.font = 5
+diff --git a/lib/typescript/index.d.ts b/lib/typescript/index.d.ts
+index 0ee39e8d609b3a6c7908fdad801d1dd6c210e946..0f2dec71cea36c5ade0b4bbd0ef8f8da5d507536 100644
+--- a/lib/typescript/index.d.ts
++++ b/lib/typescript/index.d.ts
+@@ -9,6 +9,8 @@ export interface PrintTextStyle {
+     leftPadding?: number;
+     align?: PrintAlign;
+     font?: string;
++  // 0 normal, 1 bold, 2 italic, 3 bold italic
++  style?: number;
+ }
+ export declare enum PrintAlign {
+     LEFT = 0,
+diff --git a/package.json b/package.json
+index f75def339218c7b2fa46622c70629a7d6785f68d..1c45b96e769ef763964536935618e875eecd761c 100644
+--- a/package.json
++++ b/package.json
+@@ -4,7 +4,7 @@
+   "description": "React native plugin for nyx printer service",
+   "main": "lib/commonjs/index",
+   "module": "lib/module/index",
+-  "types": "lib/typescript/src/index.d.ts",
++  "types": "lib/typescript/index.d.ts",
+   "react-native": "src/index",
+   "source": "src/index",
+   "files": [
+diff --git a/src/index.tsx b/src/index.tsx
+index 1d1e084be956502650d50ecbb45eab450aa643d6..a325c2ef5de653833c869bb8b7dccd4746b6d03b 100644
+--- a/src/index.tsx
++++ b/src/index.tsx
+@@ -11,6 +11,8 @@ export interface PrintTextStyle {
+   leftPadding?: number;
+   align?: PrintAlign;
+   font?: string;
++  // 0 normal, 1 bold, 2 italic, 3 bold italic
++  style?: number;
+ }
+ 
+ export enum PrintAlign {

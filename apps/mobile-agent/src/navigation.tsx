@@ -8,15 +8,18 @@ import { useAuth } from './auth';
 import { HomeScreen } from './screens/HomeScreen';
 import { MoreScreen } from './screens/MoreScreen';
 import { SellScreen } from './screens/SellScreen';
+import { SalesScreen } from './screens/SalesScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { LoadingScreen, OfflineScreen } from './screens/StatusScreens';
 import { colors } from './theme';
 
-// Tabs are added as features go live (Wallet in B3, Payouts in B4); no
-// placeholder tabs.
+// Final tabs: Home, Sell, Pay out (B4), Sales. Wallet opens from the Home
+// balance card (B3) and More moves to a Home header button when Pay out
+// arrives. No placeholder tabs.
 export type TabParams = {
   Home: undefined;
   Sell: undefined;
+  Sales: undefined;
   More: undefined;
 };
 
@@ -71,9 +74,14 @@ function SignedInTabs() {
         options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="◈" focused={focused} /> }}
       />
       <Tab.Screen
+        name="Sales"
+        component={SalesScreen}
+        options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="≡" focused={focused} /> }}
+      />
+      <Tab.Screen
         name="More"
         component={MoreScreen}
-        options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="☰" focused={focused} /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="⋯" focused={focused} /> }}
       />
     </Tab.Navigator>
   );
