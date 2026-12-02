@@ -253,6 +253,21 @@ describe('Products: maker-checker', () => {
     await expect(h.service.create({ ...terms, tiers: short, code: 'X2', kind: 'DAILY_STANDARD' as never }, 'm')).rejects.toThrow(BadRequestException);
   });
 
+  it('a new product not yet approved can be edited; the editor becomes the proposer and cannot approve', async () => {
+    const h = productsHarness(null);
+    const created = await h.service.create({ ...terms, code: 'CLASSIC', kind: 'DAILY_STANDARD' as never }, 'maker');
+    expect(created.pending).toMatchObject({ isNewProduct: true });
+
+    const shares = dailyTiers.map((t, i) => ({ ...t, allocationBp: [1000, 2000, 3000, 4000][i] }));
+    const edited = await h.service.proposeChange(created.productId, { ...terms, ticketPriceNgn: 150, poolMinimumNgn: 0, tiers: shares }, 'editor');
+    expect(edited).toMatchObject({ ticketPriceNgn: 150, poolMinimumNgn: 0, active: false });
+    expect(edited.pending).toMatchObject({ isNewProduct: true });
+
+    await expect(h.service.approve(created.productId, 'editor')).rejects.toThrow('different admin');
+    const approved = await h.service.approve(created.productId, 'checker');
+    expect(approved).toMatchObject({ active: true, ticketPriceNgn: 150 });
+  });
+
   it('a weekend (jackpot) product can be a prize pool, so winners grow with players; daily cannot be stages', async () => {
     const h = productsHarness(null);
     const weekend = [

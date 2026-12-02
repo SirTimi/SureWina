@@ -215,6 +215,11 @@ function ProductCard({
             <button type="button" onClick={onApprove} className={approveButton}>
               <CheckCircle2 className="h-3.5 w-3.5" /> Approve
             </button>
+            {p.pending.isNewProduct && (
+              <button type="button" onClick={onEdit} className={smallButton}>
+                <Pencil className="h-3.5 w-3.5" /> Edit proposal
+              </button>
+            )}
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reason, to reject" className="h-8 flex-1 rounded-md border border-amber-200 bg-white px-2 text-xs" />
             <button type="button" disabled={note.trim().length < 4} onClick={() => onReject(note.trim())} className={rejectButton}>
               <XCircle className="h-3.5 w-3.5" /> Reject
@@ -327,7 +332,11 @@ function ProductForm({
     try {
       if (product) {
         await api.admin.proposeProductChange(product.productId, terms);
-        onSaved(`${terms.name}: change sent for approval. Until it is approved, the current terms stay in force.`);
+        onSaved(
+          product.pending?.isNewProduct
+            ? `${terms.name}: proposal updated. It still needs approval by a different senior admin.`
+            : `${terms.name}: change sent for approval. Until it is approved, the current terms stay in force.`,
+        );
       } else {
         await api.admin.createProduct({ ...terms, code: code.trim().toUpperCase(), kind });
         onSaved(`${terms.name}: created and sent for approval. Nothing is scheduled until it is approved and given draw times.`);
@@ -340,7 +349,20 @@ function ProductForm({
   };
 
   return (
-    <SectionCard title={product ? `Change ${product.name}` : `New ${kind === 'DAILY_STANDARD' ? 'daily' : 'weekend (jackpot)'} product`}>
+    <SectionCard
+      title={
+        product
+          ? product.pending?.isNewProduct
+            ? `Edit proposal: ${product.name}`
+            : `Change ${product.name}`
+          : `New ${kind === 'DAILY_STANDARD' ? 'daily' : 'weekend (jackpot)'} product`
+      }
+      description={
+        product?.pending?.isNewProduct
+          ? 'Not live yet. Your edit replaces the proposal, and a different senior admin approves it.'
+          : undefined
+      }
+    >
       <form onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {!product && (

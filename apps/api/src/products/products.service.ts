@@ -108,8 +108,15 @@ export class ProductsService {
   }
 
   // Proposes new terms. The current terms stay in force until approval.
+  // A new product that has not been approved yet is edited in place instead:
+  // it is not live, so its proposal simply changes, and whoever edits it
+  // becomes the proposer (a different admin must still approve).
   async proposeChange(productId: string, input: ProductTerms, adminId: string) {
     const product = await this.find(productId);
+    const pending = product.pendingChange as Record<string, unknown> | null;
+    if (pending?.create === true && !product.approvedAt) {
+      return this.editNewProposal(product, input, adminId);
+    }
     if (product.pendingChange) {
       throw new ConflictException('A change to this product is already awaiting approval. Approve or reject it first.');
     }
@@ -137,6 +144,37 @@ export class ProductsService {
     });
 
     return this.get(productId);
+  }
+
+  private async editNewProposal(product: Product, input: ProductTerms, adminId: string) {
+    const terms = checkTerms(product.kind, { ...input, prizeModel: input.prizeModel ?? product.prizeModel });
+    const edited = await this.prisma.product.updateMany({
+      // Guarded on the same proposal, so an approval in between wins.
+      where: { productId: product.productId, approvedAt: null, pendingProposedAt: product.pendingProposedAt },
+      data: {
+        ...termsData(product.kind, terms),
+        pendingProposedBy: adminId,
+        pendingProposedAt: new Date(),
+      },
+    });
+    if (edited.count !== 1) {
+      throw new ConflictException('This product was approved or changed at the same moment; reload and try again');
+    }
+
+    await this.audit.write({
+      severity: AuditSeverity.WARNING,
+      actor: { type: AuditActorType.ADMIN, id: adminId },
+      action: 'PRODUCT_PROPOSAL_EDITED',
+      resource: { type: 'Product', id: product.productId },
+      metadata: {
+        code: product.code,
+        previouslyProposedBy: product.pendingProposedBy,
+        before: auditTerms(currentTerms(product)),
+        after: auditTerms(terms),
+      },
+    });
+
+    return this.get(product.productId);
   }
 
   async approve(productId: string, adminId: string) {
