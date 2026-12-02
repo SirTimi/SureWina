@@ -16,8 +16,8 @@ const sections = [
     title: '1. Who can play',
     body: [
       'You must be 18 years or older, resident in Nigeria, and have a valid Nigerian phone number to buy a ticket. By buying a ticket, you confirm both.',
-      'Operators of Surewina (employees of Surewina Limited and their immediate family members) cannot play. Agents cannot play through their own agent account.',
-      'SureWina is a raffle operated under state gaming licences, and runs draws only in states where it is licensed. Each state has its own draws, and your ticket enters the draw for your state of play.',
+      'Operators of Surewina (employees of Flicks And Bets Limited and their immediate family members) cannot play. Agents cannot play through their own agent account.',
+      'SureWina is a raffle operated by Flicks And Bets Limited under state gaming licence, and runs draws only in states where it is licensed (Anambra State at launch). Each state has its own draws, and your ticket enters the draw for your state of play.',
     ],
   },
   {
@@ -107,7 +107,7 @@ export default function TermsPage() {
       <LegalPageHeader
         eyebrow="Legal"
         title="Terms and conditions."
-        subtitle="The agreement between you and Surewina Limited when you buy a ticket. Plain-language summary first; full terms below. Read both."
+        subtitle="The agreement between you and Flicks And Bets Limited, operator of SureWina, when you buy a ticket. Plain-language summary first; full terms below. Read both."
         effectiveDate="01 May 2026"
       />
 

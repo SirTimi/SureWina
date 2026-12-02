@@ -1,18 +1,14 @@
-// Wording the business must approve, kept in one place so a change is one
-// edit. Everything else on the site that describes games and prizes is built
-// from live data (GET /v1/products, /v1/stats/recent).
-//
-// AWAITING APPROVAL (Alex): LICENCE_LINE, ITEM_OR_CASH_NOTICE.
+// Wording about the licence and prizes, kept in one place so a change is one
+// edit. Everything else describing games and prizes is built from live data
+// (GET /v1/products, /v1/stats/recent).
 
-// SureWina holds state licences. Replace with the exact licence wording and
-// references once confirmed (for example "Licensed by the Lagos State
-// Lotteries and Gaming Authority, licence LSLGA/…").
-export const LICENCE_LINE = 'A licensed raffle, operated under state gaming licences in Nigeria.';
+// The licence is held by Flicks And Bets Limited; SureWina is one of its
+// products. Anambra first; update when more states launch.
+export const COMPANY_NAME = 'Flicks And Bets Limited';
+export const LICENCE_LINE = 'SureWina is a raffle by Flicks And Bets Limited, licensed in Anambra State.';
 export const LICENCE_SHORT = 'Licensed raffle';
 
-// The item-or-cash promise, shown wherever prizes are described.
+// Prize values are shown on every game (Gold, Silver, Bronze). This line
+// only adds the item-or-cash choice.
 export const ITEM_OR_CASH_NOTICE =
-  'Every prize is an item worth the stated amount. You can choose the cash equivalent instead, and where an item is not available, the cash equivalent is paid.';
-
-export const RAFFLE_SUMMARY =
-  'SureWina is a raffle. Every prize is an item worth a set amount — or take the cash equivalent. The more people play, the more winners in every category.';
+  'Every prize can be collected as the item or as its cash equivalent. Where an item is not available, the cash equivalent is paid.';

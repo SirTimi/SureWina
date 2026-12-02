@@ -1,19 +1,11 @@
-import type { PublicProduct } from '@surewina/types';
 import { Container } from '@surewina/ui';
-import { formatNaira } from '@surewina/utils';
 import { PRIZE_ITEMS } from '@/lib/prize-items';
 import { ITEM_OR_CASH_NOTICE } from '@/lib/site-copy';
 
-// "What you can win": pictures of items, each no more valuable than the
-// highest prize in its group (daily or weekend). Hidden until images exist.
-export function ItemsGallery({ products }: { products: PublicProduct[] }) {
-  const top = (kind: 'DAILY' | 'WEEKEND') =>
-    Math.max(0, ...products.filter((p) => p.kind === kind).flatMap((p) => p.tiers.map((t) => t.prizeNgn)));
-  const limit = { DAILY: top('DAILY'), WEEKEND: top('WEEKEND') };
-
-  const items = PRIZE_ITEMS.filter((i) => i.image && limit[i.group] > 0 && i.valueNgn <= limit[i.group]).sort(
-    (a, b) => b.valueNgn - a.valueNgn,
-  );
+// "What you can win": examples of items in the prize pool. Not tied to any
+// game and no prices; hidden until images are added (lib/prize-items.ts).
+export function ItemsGallery() {
+  const items = PRIZE_ITEMS.filter((i) => i.image);
   if (items.length === 0) return null;
 
   return (
@@ -28,13 +20,7 @@ export function ItemsGallery({ products }: { products: PublicProduct[] }) {
           {items.map((i) => (
             <li key={i.name} className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-50">
               <img src={i.image} alt={i.name} loading="lazy" className="aspect-square w-full object-cover" />
-              <div className="p-4">
-                <p className="font-bold text-navy-950">{i.name}</p>
-                <p className="text-xs text-slate-500">Worth about {formatNaira(i.valueNgn)}</p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-[0.12em] text-amber-600">
-                  {i.group === 'WEEKEND' ? 'Weekend games' : 'Daily games'}
-                </p>
-              </div>
+              <p className="p-4 font-bold text-navy-950">{i.name}</p>
             </li>
           ))}
         </ul>

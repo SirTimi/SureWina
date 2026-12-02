@@ -1,4 +1,4 @@
-import { LICENCE_LINE, LICENCE_SHORT } from '@/lib/site-copy';
+import { COMPANY_NAME, LICENCE_LINE, LICENCE_SHORT } from '@/lib/site-copy';
 import Link from 'next/link';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { Container, Logo } from '@surewina/ui';
@@ -100,7 +100,7 @@ export function SiteFooter() {
         <div className="grid gap-6 text-xs leading-relaxed text-white/60 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-4xl space-y-2">
             <p>
-              Surewina Limited · Lagos, Nigeria · {LICENCE_SHORT}
+              SureWina is a product of {COMPANY_NAME} · {LICENCE_SHORT}
             </p>
 
             <p>

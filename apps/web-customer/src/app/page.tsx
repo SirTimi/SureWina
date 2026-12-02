@@ -96,7 +96,7 @@ export default async function HomePage() {
 
       <PrizeDynamics />
 
-      <ItemsGallery products={products} />
+      <ItemsGallery />
 
       <JackpotExplainer />
 

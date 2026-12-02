@@ -100,7 +100,7 @@ const sections = [
     body: [
       'Privacy questions or NDPA requests: privacy@surewina.ng',
       'Data Protection Officer: dpo@surewina.ng',
-      'Postal: Surewina Limited, attn: DPO, Lagos, Nigeria',
+      'Postal: Flicks And Bets Limited (SureWina), attn: DPO, Nigeria',
     ],
   },
 ];
