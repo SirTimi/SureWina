@@ -1,7 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, Text } from 'react-native';
 import { NavigationContainer, useFocusEffect } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as SplashScreen from 'expo-splash-screen';
 import { useAuth } from './auth';
 import { HomeScreen } from './screens/HomeScreen';
 import { MoreScreen } from './screens/MoreScreen';
@@ -43,6 +45,8 @@ function HomeTab() {
 }
 
 function SignedInTabs() {
+  // Sit above the terminal's own navigation buttons, not under them.
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       backBehavior="initialRoute"
@@ -51,7 +55,7 @@ function SignedInTabs() {
         tabBarActiveTintColor: colors.blue,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: styles.label,
-        tabBarStyle: styles.bar,
+        tabBarStyle: [styles.bar, { height: 58 + insets.bottom, paddingBottom: 6 + insets.bottom }],
       }}
     >
       <Tab.Screen
@@ -68,9 +72,23 @@ function SignedInTabs() {
   );
 }
 
+// The logo stays on screen at least this long at start-up.
+const MIN_SPLASH_MS = 2500;
+
 export function AppNavigator() {
   const { status } = useAuth();
-  if (status === 'loading') return <LoadingScreen />;
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSplashDone(true);
+      void SplashScreen.hideAsync();
+    }, MIN_SPLASH_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Same look as the native splash, so the hand-over is seamless.
+  if (!splashDone || status === 'loading') return <LoadingScreen />;
   if (status === 'signed-out') return <SignInScreen />;
   if (status === 'offline') return <OfflineScreen />;
   return (
@@ -81,7 +99,7 @@ export function AppNavigator() {
 }
 
 const styles = StyleSheet.create({
-  bar: { height: 64, paddingTop: 6, paddingBottom: 8, borderTopColor: colors.border },
+  bar: { paddingTop: 6, borderTopColor: colors.border },
   label: { fontSize: 12, fontWeight: '700' },
   icon: { fontSize: 22, color: colors.muted },
   iconFocused: { color: colors.blue },

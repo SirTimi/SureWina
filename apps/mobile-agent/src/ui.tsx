@@ -1,11 +1,21 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from './theme';
 
-export function Brand({ inverted = false }: { inverted?: boolean }) {
+const LOGO = require('../assets/logo.png');
+const LOGO_LIGHT = require('../assets/logo-light.png');
+const LOGO_RATIO = 1200 / 474;
+
+// The SureWina logo with the AGENT tag. `inverted` for dark backgrounds;
+// `size` is the logo height.
+export function Brand({ inverted = false, size = 36 }: { inverted?: boolean; size?: number }) {
   return (
     <View style={styles.brand}>
-      <View style={styles.brandMark}><Text style={styles.brandMarkText}>✦</Text></View>
-      <Text style={[styles.brandName, inverted && styles.whiteText]}>SureWina</Text>
+      <Image
+        source={inverted ? LOGO_LIGHT : LOGO}
+        style={{ height: size, width: size * LOGO_RATIO }}
+        resizeMode="contain"
+        accessibilityLabel="SureWina"
+      />
       <View style={styles.agentTag}><Text style={styles.agentTagText}>AGENT</Text></View>
     </View>
   );
@@ -77,10 +87,6 @@ export const shared = StyleSheet.create({
 
 const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandMark: { width: 32, height: 32, backgroundColor: colors.yellow, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  brandMarkText: { color: colors.blueDark, fontWeight: '900', fontSize: 25 },
-  brandName: { fontSize: 23, fontWeight: '800', color: colors.blueDark, letterSpacing: -0.8 },
-  whiteText: { color: colors.white },
   agentTag: { paddingHorizontal: 7, paddingVertical: 4, borderRadius: 6, backgroundColor: '#E8EFFB', marginLeft: 2 },
   agentTagText: { fontSize: 9, letterSpacing: 0.9, fontWeight: '800', color: colors.blue },
   primaryButton: { height: 54, backgroundColor: colors.yellow, justifyContent: 'center', alignItems: 'center', borderRadius: 13, marginTop: 7 },

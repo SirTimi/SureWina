@@ -3,15 +3,17 @@
     "name": "SureWina Agent",
     "slug": "surewina-agent",
     "scheme": "surewina-agent",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.surewina.agent",
       "adaptiveIcon": {
-        "backgroundColor": "#013AA8"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon-mono.png",
+        "backgroundColor": "#FFFFFF"
       },
-      "versionCode": 2,
+      "versionCode": 3,
       "intentFilters": [
         {
           "action": "MAIN",
@@ -23,13 +25,23 @@
       ]
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo.png",
+          "imageWidth": 260,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ]
     ],
     "extra": {
       "eas": {
         "projectId": "41c65cb1-0ef1-4e00-a254-b04de7e18a86"
       }
     },
-    "owner": "flicksandbets"
+    "owner": "flicksandbets",
+    "icon": "./assets/icon.png"
   }
 }

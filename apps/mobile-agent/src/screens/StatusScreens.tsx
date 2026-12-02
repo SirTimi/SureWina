@@ -1,22 +1,31 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../auth';
 import { colors } from '../theme';
 import { Brand, ErrorText, PrimaryButton, TextButton, shared } from '../ui';
 
+const LOGO = require('../../assets/logo.png');
+
+// Matches the native splash (white, logo 260 wide, centred) so start-up
+// moves from one to the other without a jump.
 export function LoadingScreen() {
+  // Full screen like the native splash (no safe-area padding), so the logo
+  // lands in exactly the same place.
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView style={[shared.safe, styles.splash]} edges={['top', 'bottom']}>
-      <StatusBar style="light" />
+    <View style={[shared.safe, styles.splash]}>
+      <StatusBar style="dark" />
       <View style={styles.loadingBody}>
-        <Brand inverted />
-        <Text style={styles.loadingCaption}>YOUR SALES. YOUR BUSINESS.</Text>
-        <ActivityIndicator size="large" color={colors.yellow} style={styles.loadingSpinner} />
-        <Text style={styles.loadingFooter}>Secure agent access</Text>
+        <Image source={LOGO} style={styles.loadingLogo} resizeMode="contain" accessibilityLabel="SureWina" />
+        <View style={styles.loadingBelow}>
+          <Text style={styles.loadingCaption}>YOUR SALES. YOUR BUSINESS.</Text>
+          <ActivityIndicator size="large" color={colors.blue} style={styles.loadingSpinner} />
+        </View>
+        <Text style={[styles.loadingFooter, { bottom: 34 + insets.bottom }]}>Secure agent access</Text>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -49,11 +58,13 @@ export function OfflineScreen() {
 }
 
 const styles = StyleSheet.create({
-  splash: { backgroundColor: colors.blueDark },
-  loadingBody: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  loadingCaption: { color: '#B4C7E4', fontSize: 11, letterSpacing: 2, marginTop: 16, fontWeight: '700' },
-  loadingSpinner: { marginTop: 60 },
-  loadingFooter: { position: 'absolute', bottom: 34, color: '#B4C7E4', fontSize: 12 },
+  splash: { backgroundColor: colors.white },
+  loadingLogo: { width: 260, height: 260 * 474 / 1200 },
+  loadingBody: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  loadingBelow: { position: 'absolute', top: '58%', left: 0, right: 0, alignItems: 'center' },
+  loadingCaption: { color: colors.blueDark, fontSize: 11, letterSpacing: 2, marginTop: 16, fontWeight: '700' },
+  loadingSpinner: { marginTop: 40 },
+  loadingFooter: { position: 'absolute', color: colors.muted, fontSize: 12 },
   offlineBody: { flex: 1, padding: 25, justifyContent: 'center', gap: 18 },
   offlineIcon: { borderRadius: 18, backgroundColor: '#FFF0DF', width: 60, height: 60, alignItems: 'center', justifyContent: 'center', marginTop: 28 },
   offlineIconText: { fontSize: 32, color: colors.danger, fontWeight: '800' },
