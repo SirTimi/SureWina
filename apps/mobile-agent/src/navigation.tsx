@@ -7,14 +7,16 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useAuth } from './auth';
 import { HomeScreen } from './screens/HomeScreen';
 import { MoreScreen } from './screens/MoreScreen';
+import { SellScreen } from './screens/SellScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { LoadingScreen, OfflineScreen } from './screens/StatusScreens';
 import { colors } from './theme';
 
-// Tabs are added as features go live (Sell in B1, Wallet in B3, Payouts in
-// B4); no placeholder tabs.
+// Tabs are added as features go live (Wallet in B3, Payouts in B4); no
+// placeholder tabs.
 export type TabParams = {
   Home: undefined;
+  Sell: undefined;
   More: undefined;
 };
 
@@ -62,6 +64,11 @@ function SignedInTabs() {
         name="Home"
         component={HomeTab}
         options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="⌂" focused={focused} /> }}
+      />
+      <Tab.Screen
+        name="Sell"
+        component={SellScreen}
+        options={{ tabBarIcon: ({ focused }) => <TabIcon glyph="◈" focused={focused} /> }}
       />
       <Tab.Screen
         name="More"

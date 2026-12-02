@@ -10,7 +10,7 @@ Android first, React Native + Expo. The existing Next.js agent portal is referen
 | --- | --- | --- |
 | B0a | Tab navigation, home dashboard, More (profile, version, sign-out), home-screen (launcher) mode, HTTPS-only release builds, local `index.ts` entry | Sign in by real SMS, restart keeps session, sign-out, suspended agent refused, offline screen; set as Home app and reboot opens SureWina |
 | B0b | Kiosk lock (device owner + lock task) with supervisor PIN unlock to Settings | Agent cannot leave the app; supervisor can reach Wi-Fi settings and return |
-| B1 | Sell: product picker, quantity, customer phone, confirm, success; double-sale protection; keep screen on while selling | One controlled sale debits once; forced network drop does not duplicate |
+| B1 | Sell: product picker, quantity, customer phone, confirm, success; double-sale protection; keep screen on while selling | One controlled sale debits once; forced network drop does not duplicate. Built in 0.3.0: device sale ID (`clientSaleId`) saved before sending; the API returns the earlier sale on a retry; to verify on the terminal |
 | B2 | Receipts: built-in printer, ticket QR, sales history, reprint, share | Printed receipt QR verifies the ticket |
 | B3 | Wallet: balance, history, funding account, withdrawals with PIN | Sandbox top-up arrives; wrong PIN / low balance refused |
 | B4 | Prize payout: QR scan or reference, eligibility, pay once, reimbursement | Paid once; second attempt and ineligible tickets refused |

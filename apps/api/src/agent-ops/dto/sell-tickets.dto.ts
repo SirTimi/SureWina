@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   Min,
@@ -30,4 +31,11 @@ export class SellTicketsDto {
   @IsNotEmpty()
   @Matches(/^[A-Z]{2,4}$/)
   stateOfPlayCode!: string;
+
+  // Optional: an ID the device makes once per sale (UUID v4) and resends on
+  // every retry of that sale. A retry whose first attempt already went
+  // through returns that sale instead of selling again.
+  @IsOptional()
+  @IsUUID('4')
+  clientSaleId?: string;
 }

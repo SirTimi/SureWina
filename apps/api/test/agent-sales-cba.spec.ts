@@ -13,7 +13,8 @@ import {
   WitmangoWalletPurpose,
 } from '@prisma/client';
 
-import { AgentSalesService } from '../src/agent-ops/agent-sales.service';
+import { Prisma } from '@prisma/client';
+import { AgentSalesService, saleReferenceFor } from '../src/agent-ops/agent-sales.service';
 import type { PrismaService } from '../src/database/prisma.service';
 import type { AuditService } from '../src/audit/audit.service';
 import type { JackpotAccumulationService } from '../src/payments/jackpot-accumulation.service';
@@ -78,6 +79,12 @@ function harness(options: {
     },
     paymentTransaction: {
       create: jest.fn(async ({ data }: { data: Row }) => {
+        if (payments.some((p) => p.gatewayReference === data.gatewayReference)) {
+          throw new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+            code: 'P2002',
+            clientVersion: 'test',
+          });
+        }
         const row = { txnId: `txn-${payments.length + 1}`, createdAt: new Date(), ...data };
         payments.push(row);
         return { ...row };
@@ -89,7 +96,8 @@ function harness(options: {
               ...row,
               tickets: tickets
                 .filter((t) => t.paymentTxnId === row.txnId)
-                .map((t) => ({ ticketRef: t.ticketRef })),
+                .map((t) => ({ ticketRef: t.ticketRef, draw: { drawCode: draw.drawCode } })),
+              agent: { commissionRate: '0.1', phoneNumber: '+2348000000009' },
             }
           : null;
       }),
@@ -100,7 +108,19 @@ function harness(options: {
         Object.assign(row, data);
         return { ...row };
       }),
-      findFirst: jest.fn(async () => null),
+      findUnique: jest.fn(async ({ where }: { where: Row }) => {
+        const row = transfers.find((t) => t.transferId === where.transferId);
+        return row ? { ...row } : null;
+      }),
+      findFirst: jest.fn(async ({ where }: { where: Row }) => {
+        const row = transfers.find(
+          (t) =>
+            (where.saleReference === undefined || t.saleReference === where.saleReference) &&
+            (where.paymentTxnId === undefined || t.paymentTxnId === where.paymentTxnId) &&
+            (where.purpose === undefined || t.purpose === where.purpose),
+        );
+        return row ? { ...row } : null;
+      }),
     },
     ticket: {
       createMany: jest.fn(async ({ data }: { data: Row[] }) => {
@@ -379,3 +399,86 @@ describe('Agent sale: draws are separate per state', () => {
     expect(result.ticketRefs).toHaveLength(4);
   });
 });
+
+describe('Agent sale: a retry never sells twice', () => {
+  const clientSaleId = '3f0b6a52-6c1e-4b8e-9d3a-0c1f2e3d4a5b';
+
+  it('a retry after a lost answer returns the first sale and moves nothing', async () => {
+    const h = harness({ floatNgn: 100_000, spendingEnabled: false });
+    const first = await h.service.sell('agent-1', { ...dto, clientSaleId });
+    const again = await h.service.sell('agent-1', { ...dto, clientSaleId });
+
+    expect(first.saleReference).toBe(saleReferenceFor(clientSaleId));
+    expect(again.saleReference).toBe(first.saleReference);
+    expect(again.ticketRefs).toEqual(first.ticketRefs);
+    expect(again.replayed).toBe(true);
+    expect(again.walletChargeNgn).toBe(first.walletChargeNgn);
+    expect(h.payments).toHaveLength(1);
+    expect(h.tickets).toHaveLength(4);
+    expect(h.accounting.recordSaleInTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('two copies at once: the second rolls back and answers with the first', async () => {
+    const h = harness({ floatNgn: 100_000, spendingEnabled: false });
+    const prisma = (h.service as any).prisma;
+    const first = await h.service.sell('agent-1', { ...dto, clientSaleId });
+    // The second copy looked before the first had committed.
+    prisma.paymentTransaction.findUnique.mockImplementationOnce(async () => null);
+
+    const second = await h.service.sell('agent-1', { ...dto, clientSaleId });
+
+    expect(second.ticketRefs).toEqual(first.ticketRefs);
+    expect(second.replayed).toBe(true);
+    expect(h.payments).toHaveLength(1);
+    expect(h.tickets).toHaveLength(4);
+    expect(h.accounting.recordSaleInTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('a sale ID used by another agent is refused', async () => {
+    const h = harness({ floatNgn: 100_000, spendingEnabled: false });
+    await h.service.sell('agent-1', { ...dto, clientSaleId });
+    h.payments[0].agentId = 'agent-2';
+
+    await expect(h.service.sell('agent-1', { ...dto, clientSaleId })).rejects.toThrow(
+      'This sale ID belongs to another sale',
+    );
+  });
+
+  it('Float: a retry that overtakes the first payment does not pay again', async () => {
+    const h = harness({ floatNgn: 100_000 });
+    h.transfers.push({
+      transferId: 't-0',
+      purpose: CbaTransferPurpose.AGENT_SALE,
+      saleReference: saleReferenceFor(clientSaleId),
+      status: CbaTransferStatus.PENDING,
+    });
+
+    await expect(h.service.sell('agent-1', { ...dto, clientSaleId })).rejects.toThrow(
+      'still being processed',
+    );
+    expect(h.cbaTransfers.create).not.toHaveBeenCalled();
+  });
+
+  it('Float: a duplicate that lost the race returns its own payment', async () => {
+    const h = harness({ floatNgn: 100_000 });
+    // Another copy has already committed under the same reference, with its
+    // own float payment.
+    h.payments.push({
+      txnId: 'txn-other',
+      gatewayReference: saleReferenceFor(clientSaleId),
+      agentId: 'agent-1',
+      amountNgn: 2000,
+      ticketCount: 4,
+      createdAt: new Date(),
+    });
+    const prisma = (h.service as any).prisma;
+    prisma.paymentTransaction.findUnique.mockImplementationOnce(async () => null);
+
+    const result = await h.service.sell('agent-1', { ...dto, clientSaleId });
+
+    expect(h.cbaTransfers.reverse).toHaveBeenCalledTimes(1);
+    expect(result.replayed).toBe(true);
+    expect(h.payments).toHaveLength(1);
+  });
+});
+

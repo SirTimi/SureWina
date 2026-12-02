@@ -134,16 +134,22 @@ export class AgentsModule {
     quantity: number;
     stateOfPlayCode: string;
     customerPhone?: string;
+    // Made once per sale on the device and resent on every retry of it:
+    // a retry of a sale that already went through returns that sale.
+    clientSaleId?: string;
   }): Promise<{
     saleReference: string; drawCode: string; quantity: number;
     amountNgn: number; commissionNgn: number; walletChargeNgn: number;
     ticketRefs: string[]; customerNotified: boolean; soldAt: string;
+    // True when this is an earlier sale returned again (nothing new sold).
+    replayed?: boolean;
   }> {
     return this.client.post('/agent/tickets/sell', {
       drawCode: input.drawCode,
       quantity: input.quantity,
       stateOfPlayCode: input.stateOfPlayCode,
       ...(input.customerPhone ? { customerPhone: input.customerPhone } : {}),
+      ...(input.clientSaleId ? { clientSaleId: input.clientSaleId } : {}),
     });
   }
 

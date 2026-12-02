@@ -3,7 +3,7 @@
     "name": "SureWina Agent",
     "slug": "surewina-agent",
     "scheme": "surewina-agent",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
@@ -13,7 +13,7 @@
         "monochromeImage": "./assets/adaptive-icon-mono.png",
         "backgroundColor": "#FFFFFF"
       },
-      "versionCode": 3,
+      "versionCode": 4,
       "intentFilters": [
         {
           "action": "MAIN",

@@ -8,6 +8,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
+  Agent,
   AgentStatus,
   AuditActorType,
   AuditSeverity,
@@ -104,6 +105,85 @@ export class AgentSalesService {
       throw new ForbiddenException('Agent account is not active');
     }
 
+    // A retry of a sale that already went through (the answer was lost on
+    // the way back) gets that sale, not a second one.
+    const reference = dto.clientSaleId
+      ? saleReferenceFor(dto.clientSaleId)
+      : `SW-AGT-${randomUUID()}`;
+    if (dto.clientSaleId) {
+      const earlier = await this.replaySale(agentId, reference);
+      if (earlier) return earlier;
+    }
+
+    try {
+      return await this.sellOnce(agentId, agent, dto, reference);
+    } catch (error) {
+      // Two copies of the same sale at once: the second fails the unique
+      // reference and rolls back whole (on Float, its payment is returned
+      // and it is refused). Answer with the one that went in. Never for an
+      // uncertain payment: that one needs a person to look at it.
+      if (
+        dto.clientSaleId &&
+        (isUniqueViolation(error) || error instanceof ConflictException)
+      ) {
+        const earlier = await this.replaySale(agentId, reference);
+        if (earlier) return earlier;
+      }
+      throw error;
+    }
+  }
+
+  // The answer for a sale already recorded under this reference.
+  private async replaySale(agentId: string, reference: string) {
+    const txn = await this.prisma.paymentTransaction.findUnique({
+      where: { gatewayReference: reference },
+      include: {
+        tickets: {
+          select: { ticketRef: true, draw: { select: { drawCode: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+        agent: { select: { commissionRate: true, phoneNumber: true } },
+      },
+    });
+    if (!txn) return null;
+    if (txn.agentId !== agentId) {
+      throw new ConflictException('This sale ID belongs to another sale');
+    }
+
+    const commissionNgn = Math.floor(
+      txn.amountNgn * Number(txn.agent?.commissionRate ?? 0),
+    );
+    const viaFloat = await this.prisma.cbaTransfer.findFirst({
+      where: { paymentTxnId: txn.txnId, purpose: CbaTransferPurpose.AGENT_SALE },
+      select: { transferId: true },
+    });
+    const customerPhoneGiven = txn.buyerPhone !== txn.agent?.phoneNumber;
+
+    return {
+      saleReference: reference,
+      drawCode: txn.tickets[0]?.draw.drawCode ?? '',
+      quantity: txn.ticketCount,
+      amountNgn: txn.amountNgn,
+      commissionNgn,
+      walletChargeNgn: viaFloat ? txn.amountNgn : txn.amountNgn - commissionNgn,
+      fundingSource: (viaFloat ? 'CBA' : 'LEDGER') as SaleFundingSource,
+      commissionStatus: null,
+      ticketRefs: txn.tickets.map((t) => t.ticketRef),
+      customerNotified: customerPhoneGiven,
+      soldAt: (txn.confirmedAt ?? txn.createdAt).toISOString(),
+      jackpotOfferUnlock: null,
+      // This is the earlier sale, returned again: nothing new was sold.
+      replayed: true,
+    };
+  }
+
+  private async sellOnce(
+    agentId: string,
+    agent: Agent,
+    dto: SellTicketsDto,
+    reference: string,
+  ) {
+
     // Blocked customers can't buy through agents either. Anonymous sales
     // can't be phone-checked — that's inherent to cash-with-no-phone.
     if (dto.customerPhone) {
@@ -147,7 +227,6 @@ export class AgentSalesService {
     // Cash sales attribute to the customer's phone when given; otherwise to
     // the agent's own phone as custodian-of-record for the anonymous buyer.
     const buyerPhone = dto.customerPhone ?? agent.phoneNumber;
-    const reference = `SW-AGT-${randomUUID()}`;
 
     const ticketType =
       draw.drawType === DrawType.SATURDAY_JACKPOT
@@ -270,6 +349,7 @@ export class AgentSalesService {
       // Canonical server-computed promotion result. Consumers must use this
       // rather than deriving weekly eligibility from this sale's quantity.
       jackpotOfferUnlock: offerUnlock,
+      replayed: false,
     };
   }
 
@@ -335,6 +415,18 @@ export class AgentSalesService {
 
     if (floatNgn < amountNgn) {
       throw new ConflictException('Insufficient wallet balance');
+    }
+
+    // A float payment for this sale is already on its way (a retry that
+    // overtook the first attempt): never pay twice.
+    const inFlight = await this.prisma.cbaTransfer.findFirst({
+      where: { saleReference: reference, purpose: CbaTransferPurpose.AGENT_SALE },
+      select: { transferId: true },
+    });
+    if (inFlight) {
+      throw new ConflictException(
+        'This sale is still being processed. Check Sales before selling it again.',
+      );
     }
 
     // Written down before it is sent.
@@ -450,7 +542,16 @@ export class AgentSalesService {
         },
       });
 
-      if (existing) {
+      // Ours only if this float payment is the one linked to it; otherwise
+      // it is another copy of the sale and this payment must go back.
+      const ourLeg = existing
+        ? await this.prisma.cbaTransfer.findUnique({
+            where: { transferId: paid.transferId },
+            select: { paymentTxnId: true },
+          })
+        : null;
+
+      if (existing && ourLeg?.paymentTxnId === existing.txnId) {
         const commissionLeg = await this.prisma.cbaTransfer.findFirst({
           where: {
             paymentTxnId: existing.txnId,
@@ -709,4 +810,15 @@ export class AgentSalesService {
       tickets: txn.tickets.map((t) => t.ticketRef),
     };
   }
+}
+
+// One reference per device sale ID, so a retry lands on the same record.
+export function saleReferenceFor(clientSaleId: string) {
+  return `SW-AGT-${clientSaleId.toLowerCase()}`;
+}
+
+function isUniqueViolation(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
+  );
 }

@@ -8,7 +8,7 @@
     "android": "expo start --android",
     "type-check": "tsc --noEmit",
     "build": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/phone.test.mjs",
+    "test": "node --experimental-strip-types --test src/phone.test.mjs src/sale.test.mjs",
     "postinstall": "pnpm --filter @surewina/types build && pnpm --filter @surewina/api-client build"
   },
   "dependencies": {
@@ -18,7 +18,9 @@
     "@surewina/types": "workspace:*",
     "expo": "~54.0.0",
     "expo-constants": "~18.0.14",
+    "expo-crypto": "~15.0.9",
     "expo-dev-client": "~6.0.21",
+    "expo-keep-awake": "~15.0.8",
     "expo-secure-store": "~15.0.0",
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.0",
