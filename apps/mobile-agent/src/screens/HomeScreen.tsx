@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { HomeStackParams } from '../routes';
 import { api, authorized, SessionExpiredError } from '../api';
 import { useAuth } from '../auth';
 import { messageOf, naira } from '../format';
@@ -13,6 +15,7 @@ type AgentSales = Awaited<ReturnType<typeof api.agents.sales>>;
 
 export function HomeScreen() {
   const { agent, expire } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParams>>();
   const [dashboard, setDashboard] = useState<AgentDashboard | null>(null);
   const [sales, setSales] = useState<AgentSales['sales']>([]);
   const [error, setError] = useState<string | null>(null);
@@ -66,14 +69,20 @@ export function HomeScreen() {
           </View>
         ) : (
           <>
-            <View style={styles.walletHero}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Wallet, ${naira(dashboard.wallet.availableNgn)} available. Open wallet`}
+              onPress={() => navigation.navigate('Wallet')}
+              style={({ pressed }) => [styles.walletHero, pressed && styles.walletPressed]}
+            >
               <Text style={styles.walletEyebrow}>AVAILABLE AGENT WALLET</Text>
               <Text style={styles.walletAmount}>{naira(dashboard.wallet.availableNgn)}</Text>
               <View style={styles.walletFooter}>
                 <View style={styles.walletLine} />
                 <Text style={styles.walletFootnote}>Live ledger balance</Text>
+                <Text style={styles.walletOpen}>Top up · statement ›</Text>
               </View>
-            </View>
+            </Pressable>
 
             <View style={shared.sectionHeading}>
               <Text style={shared.sectionTitle}>Today's overview</Text>
@@ -149,7 +158,9 @@ const styles = StyleSheet.create({
   walletAmount: { fontSize: 34, fontWeight: '800', color: colors.white, marginTop: 11, letterSpacing: -0.6 },
   walletFooter: { marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 8 },
   walletLine: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
-  walletFootnote: { color: '#E1EAFE', fontSize: 12 },
+  walletFootnote: { color: '#E1EAFE', fontSize: 12, flex: 1 },
+  walletOpen: { color: colors.yellow, fontSize: 12, fontWeight: '800' },
+  walletPressed: { opacity: 0.9 },
   sectionAside: { fontSize: 11, color: colors.muted, fontWeight: '700' },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11 },
   sellingCard: { padding: 16, borderRadius: 15, marginTop: 17, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },

@@ -2,9 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, Text } from 'react-native';
 import { NavigationContainer, useFocusEffect } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 import { useAuth } from './auth';
+import type { HomeStackParams } from './routes';
+import { AddBankAccountScreen } from './screens/AddBankAccountScreen';
+import { WalletScreen } from './screens/WalletScreen';
+import { WithdrawScreen } from './screens/WithdrawScreen';
+import { WithdrawalPinScreen } from './screens/WithdrawalPinScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { MoreScreen } from './screens/MoreScreen';
 import { SellScreen } from './screens/SellScreen';
@@ -24,6 +30,7 @@ export type TabParams = {
 };
 
 const Tab = createBottomTabNavigator<TabParams>();
+const HomeStack = createNativeStackNavigator<HomeStackParams>();
 
 function TabIcon({ glyph, focused }: { glyph: string; focused: boolean }) {
   return <Text style={[styles.icon, focused && styles.iconFocused]}>{glyph}</Text>;
@@ -41,11 +48,25 @@ function StayOnHome({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function HomeTab() {
+function HomeMain() {
   return (
     <StayOnHome>
       <HomeScreen />
     </StayOnHome>
+  );
+}
+
+// Home and the screens that open from it. Android back walks back through
+// them; only on Home itself does it do nothing.
+function HomeTab() {
+  return (
+    <HomeStack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+      <HomeStack.Screen name="HomeMain" component={HomeMain} />
+      <HomeStack.Screen name="Wallet" component={WalletScreen} />
+      <HomeStack.Screen name="Withdraw" component={WithdrawScreen} />
+      <HomeStack.Screen name="AddBankAccount" component={AddBankAccountScreen} />
+      <HomeStack.Screen name="WithdrawalPin" component={WithdrawalPinScreen} />
+    </HomeStack.Navigator>
   );
 }
 
