@@ -161,7 +161,7 @@ function QuantityBody() {
             </p>
 
             <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              This ticket goes straight into the coming Saturday jackpot draw bucket.
+              This ticket goes straight into the coming weekend jackpot draw.
             </p>
           </div>
         )}

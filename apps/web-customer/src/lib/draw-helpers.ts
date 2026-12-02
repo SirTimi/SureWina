@@ -25,13 +25,13 @@ export function drawDisplayName(draw: {
 
 export const drawTypeLabel: Record<DrawType, string> = {
   DAILY_STANDARD: 'Daily',
-  SATURDAY_JACKPOT: 'Saturday Jackpot',
+  SATURDAY_JACKPOT: 'Weekend Jackpot',
   PRODUCT_PRIZE: 'Product',
 };
 
 export const drawTypeShortLabel: Record<DrawType, string> = {
   DAILY_STANDARD: 'Daily draw',
-  SATURDAY_JACKPOT: 'Saturday jackpot',
+  SATURDAY_JACKPOT: 'Weekend jackpot',
   PRODUCT_PRIZE: 'Product draw',
 };
 

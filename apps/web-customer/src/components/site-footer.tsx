@@ -1,3 +1,4 @@
+import { LICENCE_LINE, LICENCE_SHORT } from '@/lib/site-copy';
 import Link from 'next/link';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { Container, Logo } from '@surewina/ui';
@@ -54,8 +55,7 @@ export function SiteFooter() {
                       Licensed operation
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-white/65">
-                      Operated under licence from the National Lottery Regulatory
-                      Commission.
+                      {LICENCE_LINE}
                     </p>
                   </div>
                 </div>
@@ -100,10 +100,7 @@ export function SiteFooter() {
         <div className="grid gap-6 text-xs leading-relaxed text-white/60 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-4xl space-y-2">
             <p>
-              Surewina Limited · Lagos, Nigeria · Licence{' '}
-              <span className="font-mono font-semibold text-white">
-                #NL/2025/0241
-              </span>
+              Surewina Limited · Lagos, Nigeria · {LICENCE_SHORT}
             </p>
 
             <p>

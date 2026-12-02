@@ -150,3 +150,12 @@ Built; **not accepted**. Following the licence-renewal guidance (item-based raff
 - 1a (`59972b4`): "item worth X or cash" on pool categories; weekend (jackpot) products may use a prize pool (winners grow with players). See `docs/PRIZE_POOLS.md`.
 - 1b: per-state draws, switched on per state by a Super Admin. See `docs/PER_STATE_DRAWS.md`. Migration `20261201090000_per_state_draws` (all states off: no behaviour change on deploy).
 - Next: admin enters the new products (Sure Classic, Sure BamBam, Sure Bonanza; Sure Jumbo, Sure Jackpot) once Alex gives prices, pool shares and weekend days; Phase 2 front-end refresh.
+
+## Parallel Track: Regulation update — Phase 2 front end (2026-12-02)
+
+Built; **not accepted**.
+
+- Customer home: headline "Win items worth ₦X to ₦Y, or take the cash" (range from live products); "The games" (every live product, Gold/Silver/Bronze as item-or-cash, multiples on daily games, draw times) from new public `GET /v1/products`; "How prizes work"; winnable-items gallery (`lib/prize-items.ts`, hidden until images exist; values are placeholder estimates to confirm).
+- Removed claims not backed by data or fact: fake federal licence number "#NL/2025/0241"/"NLRC" (customer site, winner notification, terms), "₦86,000,000 paid out", "₦4M richer", "Samsung Galaxy A55", "₦4,000,000 Saturday jackpot", "₦500 daily / ₦5,000 jackpot tickets", "draws at 20:00 / 21:00", "NLRC Certified", "Trusted by Thousands". Marquee now uses live stats only when non-zero. Agent receipt and agent broadcast template corrected (the template wrongly said 10 daily tickets automatically enter the jackpot).
+- "Raffle" wording; regulator references are generic until the real licence wording arrives.
+- Awaiting Alex: `apps/web-customer/src/lib/site-copy.ts` (licence line, item-or-cash notice), item images and values, terms/privacy legal review, company name "Surewina Limited", hero image (a Keke is above the ₦1.3m top prize).

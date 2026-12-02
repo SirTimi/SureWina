@@ -17,7 +17,7 @@ const sections = [
     body: [
       'You must be 18 years or older, resident in Nigeria, and have a valid Nigerian phone number to buy a ticket. By buying a ticket, you confirm both.',
       'Operators of Surewina (employees of Surewina Limited and their immediate family members) cannot play. Agents cannot play through their own agent account.',
-      'You are responsible for the legality of playing in your specific Nigerian state. Surewina holds an NLRC federal licence (#NL/2025/0241) and operates only where state law permits.',
+      'SureWina is a raffle operated under state gaming licences, and runs draws only in states where it is licensed. Each state has its own draws, and your ticket enters the draw for your state of play.',
     ],
   },
   {
@@ -25,8 +25,8 @@ const sections = [
     title: '2. Tickets and draws',
     body: [
       'A ticket is a contract for a single chance to win one specific draw. The draw and prize are bound to the ticket reference at the moment of purchase — neither can be changed afterwards.',
-      'Draws happen daily at 20:00 WAT for the standard daily draw and Saturdays at 21:00 WAT for the jackpot. Cut-off for tickets is one hour before each draw.',
-      'Once a ticket is purchased, it cannot be cancelled or refunded except in two cases: (a) the draw is cancelled by Surewina or NLRC, in which case all ticket holders are refunded in full; or (b) a payment processing error caused a duplicate charge, evidenced by transaction logs.',
+      'Each game draws at the times shown for it: daily games every day, weekend games at the weekend. Ticket sales for a draw close at the time shown on that draw. Every prize is an item worth the stated amount, or its cash equivalent; where an item is not available, the cash equivalent is paid.',
+      'Once a ticket is purchased, it cannot be cancelled or refunded except in two cases: (a) the draw is cancelled by SureWina or the regulator, in which case all ticket holders are refunded in full; or (b) a payment processing error caused a duplicate charge, evidenced by transaction logs.',
     ],
   },
   {
@@ -96,7 +96,7 @@ const sections = [
     id: 'governing-law',
     title: '10. Governing law and disputes',
     body: [
-      'These terms are governed by the laws of the Federal Republic of Nigeria. Disputes are first handled by the Surewina disputes team (see Dispute Resolution page). If unresolved within 30 days, you may escalate to the National Lottery Regulatory Commission. The courts of Lagos State have exclusive jurisdiction for any litigation.',
+      'These terms are governed by the laws of the Federal Republic of Nigeria. Disputes are first handled by the Surewina disputes team (see Dispute Resolution page). If unresolved within 30 days, you may escalate to the gaming regulator of the state where you played. The courts of Lagos State have exclusive jurisdiction for any litigation.',
     ],
   },
 ];

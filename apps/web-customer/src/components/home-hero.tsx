@@ -1,13 +1,15 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Lock, PlayCircle, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, Gift, Lock, MapPin, PlayCircle, ShieldCheck } from 'lucide-react';
 import { Button, Container } from '@surewina/ui';
+import { compactNaira } from '@/lib/products';
+import { LICENCE_SHORT } from '@/lib/site-copy';
 
 interface HomeHeroProps {
-  primaryDrawCode?: string;
-  primaryTicketPrice?: number;
+  // The smallest and largest prize across the live games.
+  prizeRange?: { min: number; max: number } | null;
 }
 
-export function HomeHero({ primaryDrawCode }: HomeHeroProps) {
+export function HomeHero({ prizeRange }: HomeHeroProps) {
   return (
     <section className="relative overflow-hidden bg-[radial-gradient(circle_at_78%_28%,rgba(22,89,150,0.10)_0%,rgba(22,89,150,0.05)_28%,transparent_56%),linear-gradient(135deg,#ffffff_0%,#F5F8FF_60%,#E8F0FB_100%)]">
       <style>
@@ -33,7 +35,7 @@ export function HomeHero({ primaryDrawCode }: HomeHeroProps) {
 
           <img
             src="/images/hero-keke.webp"
-            alt="Surewina jackpot draw"
+            alt=""
             className="relative z-10 w-full object-contain object-right drop-shadow-[0_40px_84px_rgba(15,23,42,0.28)]"
             style={{ animation: 'surewina-float 4.8s ease-in-out infinite' }}
           />
@@ -42,18 +44,32 @@ export function HomeHero({ primaryDrawCode }: HomeHeroProps) {
         <div className="relative z-20 max-w-[680px]">
           <div className="mb-6 inline-flex items-center gap-2 rounded-sm border border-white/30 bg-navy-700/90 px-4 py-2 text-sm font-semibold text-white shadow-sm backdrop-blur">
             <ShieldCheck className="h-4 w-4 text-white" />
-            Licensed under Nigerian lottery law · NLRC
+            {LICENCE_SHORT} · Item or cash, your choice
           </div>
 
           <h1 className="font-display text-5xl font-black leading-[0.98] tracking-[-0.05em] text-navy-950 sm:text-6xl lg:text-7xl">
-            Win real prizes.
-            <br />
-            <span className="text-navy-700">Trust</span> the draw.
+            {prizeRange && prizeRange.max > prizeRange.min ? (
+              <>
+                Win items worth{' '}
+                <span className="text-navy-700">
+                  {compactNaira(prizeRange.min)} to {compactNaira(prizeRange.max)}
+                </span>
+                <br />
+                <span className="text-amber-500">or take the cash.</span>
+              </>
+            ) : (
+              <>
+                Win real items.
+                <br />
+                <span className="text-amber-500">Or take the cash.</span>
+              </>
+            )}
           </h1>
 
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-700">
-            Daily named draws and a mega jackpot draw every Saturday. Audited,
-            regulated, and transparent, every draw publishes its RNG seed hash.
+            SureWina is a raffle: every prize is an item worth a set amount, from
+            groceries to an electric bike, and you can always choose the cash
+            instead. Daily and weekend draws, and every draw can be checked.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -68,40 +84,40 @@ export function HomeHero({ primaryDrawCode }: HomeHeroProps) {
   </Button>
 </Link>
 
-            <Link href="/how-it-works">
+            <Link href="#games">
               <Button
                 variant="secondary"
                 size="lg"
                 className="rounded-sm border-navy-100 bg-white/90 font-bold text-navy-700 shadow-sm backdrop-blur hover:bg-white"
               >
                 <PlayCircle className="h-5 w-5" />
-                How it works
+                See the games
               </Button>
             </Link>
           </div>
 
           <div className="mt-8 grid max-w-2xl grid-cols-1 gap-4 border-t border-navy-100 pt-6 sm:grid-cols-3">
             <div className="flex items-center gap-3">
-              <BadgeCheck className="h-7 w-7 text-navy-700" />
+              <Gift className="h-7 w-7 text-navy-700" />
               <div>
-                <p className="text-sm font-bold text-navy-950">Licensed & Regulated</p>
-                <p className="text-xs text-slate-500">NLRC Certified</p>
+                <p className="text-sm font-bold text-navy-950">Item or cash</p>
+                <p className="text-xs text-slate-500">You choose how to collect</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
               <Lock className="h-7 w-7 text-navy-700" />
               <div>
-                <p className="text-sm font-bold text-navy-950">100% Transparent</p>
-                <p className="text-xs text-slate-500">RNG Seed Hash</p>
+                <p className="text-sm font-bold text-navy-950">Every draw checkable</p>
+                <p className="text-xs text-slate-500">Seed sealed before the draw</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <Users className="h-7 w-7 text-navy-700" />
+              <MapPin className="h-7 w-7 text-navy-700" />
               <div>
-                <p className="text-sm font-bold text-navy-950">Trusted by Thousands</p>
-                <p className="text-xs text-slate-500">Across Nigeria</p>
+                <p className="text-sm font-bold text-navy-950">Your state, your draw</p>
+                <p className="text-xs text-slate-500">Winners in every state</p>
               </div>
             </div>
           </div>

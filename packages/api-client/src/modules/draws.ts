@@ -4,6 +4,7 @@ import type {
   ListActiveDrawsResponse,
   ListPastResultsRequest,
   ListPastResultsResponse,
+  PublicProduct,
 } from '@surewina/types';
 import type { ApiClient } from '../client.js';
 
@@ -16,6 +17,11 @@ export class DrawsModule {
       skipAuth: true,
       query: stateCode ? { state: stateCode } : undefined,
     });
+  }
+
+  // The live games, their prize categories and draw times.
+  async products(): Promise<{ products: PublicProduct[] }> {
+    return this.client.get('/products', { skipAuth: true });
   }
 
   // The states buyers choose from. perState false: draws are national.

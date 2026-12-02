@@ -1,12 +1,12 @@
+import { LICENCE_LINE } from '@/lib/site-copy';
 import { ExternalLink, Hash, ShieldCheck } from 'lucide-react';
 import { Card } from '@surewina/ui';
 
 const items = [
   {
     icon: ShieldCheck,
-    title: 'Regulated under Nigerian lottery law',
-    body:
-      'Operated under licence from the National Lottery Regulatory Commission (NLRC). Licence #NL/2025/0241.',
+    title: 'A licensed raffle',
+    body: LICENCE_LINE,
     tone: 'bg-emerald-50 text-emerald-700 border-emerald-100',
   },
   {

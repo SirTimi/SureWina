@@ -70,8 +70,8 @@ export default async function BuyTicketChoicePage() {
               <TicketChoiceCard
                 key={jackpotDraw.drawCode}
                 title={jackpotDraw.productName ?? 'Sure Jackpot'}
-                eyebrow={`${jackpotDraw.productName ? jackpotDraw.drawName : 'Saturday jackpot'}${jackpotDraw.stateName ? ` · ${jackpotDraw.stateName}` : ''}`}
-                description={jackpotDraw.productName ? jackpotDraw.prizeDescription : 'Buy a direct jackpot ticket for the coming Saturday draw.'}
+                eyebrow={`${jackpotDraw.productName ? jackpotDraw.drawName : 'Weekend jackpot'}${jackpotDraw.stateName ? ` · ${jackpotDraw.stateName}` : ''}`}
+                description={jackpotDraw.productName ? jackpotDraw.prizeDescription : 'Buy a direct jackpot ticket for the coming weekend draw.'}
                 priceLabel={formatNaira(jackpotDraw.ticketPriceNgn)}
                 scheduleLabel={`${formatDrawDate(jackpotDraw.scheduledAt)} · ${formatDrawTime(
                   jackpotDraw.scheduledAt,
@@ -91,9 +91,9 @@ export default async function BuyTicketChoicePage() {
         </div>
 
         <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-relaxed text-slate-500">
-          Regular ₦500 tickets enter the day’s draw. Every 10 regular tickets
-          within the active jackpot cycle unlock an optional ₦500 jackpot ticket offer. Direct jackpot
-          tickets go straight into the Saturday jackpot bucket.
+          Daily tickets enter that day’s draw for your state. Every 10 regular tickets
+          within the active weekly cycle unlock an optional ₦500 jackpot ticket offer. Weekend
+          tickets go straight into the weekend draw.
         </p>
       </Container>
     </main>

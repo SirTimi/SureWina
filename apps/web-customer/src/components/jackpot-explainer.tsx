@@ -45,7 +45,7 @@ export function JackpotExplainer() {
 
               <h2 className="font-display text-4xl font-black leading-[1.05] tracking-[-0.04em] text-white sm:text-5xl">
                 Every 10 regular tickets unlocks{' '}
-                <span className="text-amber-400">a ₦500</span> Saturday jackpot ticket offer.
+                <span className="text-amber-400">a ₦500</span> weekend jackpot ticket offer.
               </h2>
 
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/75">

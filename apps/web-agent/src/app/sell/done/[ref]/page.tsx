@@ -326,7 +326,7 @@ function DoneBody({
 
 function getJackpotMessage(sale: DoneSale) {
   if (sale.kind === 'JACKPOT') {
-    return 'Customer bought a direct Sure Jackpot ticket for the coming Saturday draw.';
+    return 'Customer bought a direct Sure Jackpot ticket for the coming weekend draw.';
   }
 
   if (!sale.customerPhone) {

@@ -116,7 +116,7 @@ export function JackpotWeeklyProgressCard({
         </div>
       ) : progress && !progress.promotionActive ? (
         <p className="mt-3 text-sm text-slate-700">
-          No Saturday jackpot promotion is active right now.
+          No weekend jackpot promotion is active right now.
           Your next weekly cycle will begin when a jackpot draw opens.
         </p>
       ) : progress ? (

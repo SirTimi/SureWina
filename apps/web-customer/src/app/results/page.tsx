@@ -81,7 +81,7 @@ export default async function ResultsPage() {
                 Daily
               </button>
               <button className="h-11 rounded-sm border border-navy-200 bg-white px-4 text-sm font-bold text-navy-700 transition hover:bg-amber-50">
-                Saturday Jackpot
+                Weekend jackpot
               </button>
               <button className="inline-flex h-11 items-center gap-1 rounded-sm border border-navy-200 bg-white px-4 text-sm font-bold text-navy-700 transition hover:bg-amber-50">
                 Date range

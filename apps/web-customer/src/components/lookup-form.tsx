@@ -261,7 +261,7 @@ function ResultPanel({ data }: { data: LookupTicketResponse }) {
           <div className="border-t border-slate-100 pt-4">
             <p className="text-sm leading-relaxed text-slate-600">
               If this was a regular ticket purchased in an active jackpot cycle, it
-              contributes toward a discounted ₦500 Saturday jackpot ticket offer.
+              contributes toward a discounted ₦500 weekend jackpot ticket offer.
               Sign in to see your verified weekly progress.
             </p>
           </div>

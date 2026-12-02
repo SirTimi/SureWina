@@ -107,3 +107,29 @@ export interface DrawPrizeTierSummary {
   prizePerWinnerNgn: NairaAmount;
   prizeDescription: string;
 }
+
+// A live game as customers see it (GET /v1/products).
+export interface PublicProductTier {
+  name: string;
+  prizeNgn: number;
+  timesTicketPrice: number | null;
+  // "Item worth prizeNgn, or the cash equivalent".
+  itemPrize: boolean;
+  item: string | null;
+  // Fixed stages only; prize-pool categories grow with tickets sold.
+  winners: number | null;
+}
+
+export interface PublicProduct {
+  code: string;
+  name: string;
+  ticketLabel: string;
+  kind: 'DAILY' | 'WEEKEND';
+  ticketPriceNgn: number;
+  prizeModel: 'POOL' | 'STAGES';
+  prizeDescription: string;
+  tiers: PublicProductTier[];
+  // Draw times in WAT; weekdays 0=Sun … 6=Sat.
+  draws: Array<{ slotCode: string | null; timeWat: string; weekdays: number[] }>;
+}
+

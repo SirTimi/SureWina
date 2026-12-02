@@ -68,7 +68,7 @@ export default async function HowItWorksPage() {
           <StepCard
             number="01"
             title="Buy a ticket"
-            description={`Daily ticket is ${formatNaira(500)}. Saturday jackpot ticket is ${formatNaira(5000)}. Pay with card, transfer, USSD, or wallet.`}
+            description="Pick a game and the draw for your state. Each game shows its ticket price. Pay with card, transfer, USSD, or wallet."
           />
           <StepCard
             number="02"
@@ -78,7 +78,7 @@ export default async function HowItWorksPage() {
           <StepCard
             number="03"
             title="Watch the draw"
-            description="Daily draws at 20:00 WAT. Saturday jackpot at 21:00. RNG seed is published before the draw."
+            description="Daily games draw at set times every day; weekend games at the weekend. The RNG seed is sealed before the draw."
           />
           <StepCard
             number="04"

@@ -33,15 +33,15 @@ const categories = [
       },
       {
         q: 'How much does a ticket cost?',
-        a: 'Daily draw tickets are ₦500 each. Saturday jackpot tickets are ₦5,000 each. After buying 10 regular tickets in the active jackpot week, you can choose to buy one Saturday jackpot ticket for ₦500 instead of the standard ₦5,000.',
+        a: 'Each game has its own ticket price, shown on the game and on every draw. After buying 10 regular tickets in the active weekly cycle, you can choose to buy one weekend jackpot ticket for ₦500 instead of its full price.',
       },
       {
         q: 'When are the draws?',
-        a: 'Daily draws happen at 20:00 WAT every day except Saturday. The jackpot draw is at 21:00 WAT every Saturday. Ticket sales close one hour before each draw.',
+        a: 'Daily games draw at set times every day, and weekend games at the weekend. Each game shows its draw times, and every draw shows when its ticket sales close. Each state has its own draws.',
       },
       {
         q: 'Can I play from outside Nigeria?',
-        a: 'No. Surewina is licensed under Nigerian lottery law and we only accept players resident in Nigeria with a Nigerian phone number. Players from outside Nigeria are not legally permitted by our licence.',
+        a: 'No. SureWina is a raffle licensed in Nigeria, and we only accept players resident in Nigeria with a Nigerian phone number. Players from outside Nigeria are not permitted by our licence.',
       },
     ],
   },

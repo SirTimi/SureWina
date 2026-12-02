@@ -9,6 +9,10 @@ import { JackpotExplainer } from '@/components/jackpot-explainer';
 import { RecentWinners } from '@/components/recent-winners';
 import { MarqueeBar } from '@/components/marquee-bar';
 import { StatePicker } from '@/components/state-picker';
+import { ProductsShowcase } from '@/components/products-showcase';
+import { PrizeDynamics } from '@/components/prize-dynamics';
+import { ItemsGallery } from '@/components/items-gallery';
+import { prizeRange } from '@/lib/products';
 import { drawStateContext } from '@/lib/chosen-state';
 
 
@@ -17,10 +21,12 @@ export const revalidate = 60;
 
 export default async function HomePage() {
   const stateContext = await drawStateContext();
-  const [{ draws }, recentStats] = await Promise.all([
+  const [{ draws }, recentStats, { products }] = await Promise.all([
     api.draws.listActive(stateContext.chosen),
     api.stats.getRecentStats(),
+    api.draws.products().catch(() => ({ products: [] })),
   ]);
+  const range = prizeRange(products);
 
   const drawsWithStats = await Promise.all(
     draws.map(async (draw) => {
@@ -33,7 +39,6 @@ export default async function HomePage() {
     }),
   );
 
-  const dailyDraw = drawsWithStats.find((d) => d.draw.drawType === 'DAILY_STANDARD');
 
   // Today's daily plus the next jackpot — the two a visitor can act on now.
   // Falls back to the earliest draws if either is missing.
@@ -48,12 +53,13 @@ export default async function HomePage() {
 
   return (
     <>
-      <HomeHero
-        primaryDrawCode={dailyDraw?.draw.drawCode}
-        primaryTicketPrice={dailyDraw?.draw.ticketPriceNgn}
-      />
+      <HomeHero prizeRange={range} />
 
-      <MarqueeBar />
+      <MarqueeBar
+        totalWinners={recentStats.totalWinnersAllTime}
+        totalPaidNgn={recentStats.totalPrizesPaidNgn}
+        prizeRange={range}
+      />
 
       <Container size="lg" className="max-w-[1400px] py-12">
         <div className="mb-6 mt-10 flex items-end justify-between">
@@ -85,6 +91,12 @@ export default async function HomePage() {
           <TrustPanel layout="broken" />
         </div>
       </Container>
+
+      <ProductsShowcase products={products} />
+
+      <PrizeDynamics />
+
+      <ItemsGallery products={products} />
 
       <JackpotExplainer />
 

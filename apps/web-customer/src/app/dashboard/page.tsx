@@ -219,7 +219,7 @@ export default function DashboardPage({ searchParams }: DashboardPageProps) {
             value={jackpot.availableOfferCount.toLocaleString()}
             hint={jackpot.promotionActive
               ? `${jackpot.weeklyTicketCount} regular ticket(s) this week · ${jackpot.ticketsToNextOffer} to next offer`
-              : 'No active Saturday jackpot cycle'}
+              : 'No active weekend jackpot cycle'}
             highlighted
           />
 
@@ -360,7 +360,7 @@ export default function DashboardPage({ searchParams }: DashboardPageProps) {
                   ? `Buy ${jackpot.ticketsToNextOffer} more regular ticket${
                       jackpot.ticketsToNextOffer === 1 ? '' : 's'
                     } to unlock a Sure Jackpot ticket for ₦500.`
-                  : 'Weekly progress resumes when the next Saturday jackpot draw opens.'}
+                  : 'Weekly progress resumes when the next weekend jackpot draw opens.'}
               </p>
               {jackpot.promotionActive && (
                 <p className="mt-2 text-xs text-white/70">

@@ -4,9 +4,9 @@ import { SiteFooter } from '@/components/site-footer';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Surewina - Win real prizes. Trust the draw.',
+  title: 'SureWina - Win items, or take the cash.',
   description:
-    "Nigeria's regulated digital raffle platform. Daily product draws and a guaranteed ₦4,000,000 Saturday jackpot. Audited, regulated, transparent.",
+    'A licensed raffle in Nigeria. Win items worth set amounts in daily and weekend draws, or take the cash equivalent. Every draw can be checked.',
 };
 
 export default function RootLayout({

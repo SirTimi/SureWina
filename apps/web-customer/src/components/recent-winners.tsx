@@ -9,7 +9,7 @@ interface RecentWinnersProps {
 
 const drawTypeLabel: Record<RecentWinnerStat['drawType'], string> = {
   DAILY_STANDARD: 'Daily',
-  SATURDAY_JACKPOT: 'Saturday Jackpot',
+  SATURDAY_JACKPOT: 'Weekend Jackpot',
   PRODUCT_PRIZE: 'Product',
 };
 

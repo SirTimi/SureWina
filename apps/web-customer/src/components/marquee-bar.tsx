@@ -1,19 +1,28 @@
-import { Banknote, Sparkles, Trophy } from 'lucide-react';
+import { Banknote, Gift, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
+import { formatNaira } from '@surewina/utils';
+import { compactNaira } from '@/lib/products';
 
-const items = [
-  { icon: Sparkles, text: '₦4,000,000 up for grabs this Saturday' },
-  { icon: Trophy, text: "Tonight's prize: brand new Samsung Galaxy A55 5G" },
-  { icon: Banknote, text: 'One ticket. ₦500. Could be yours.' },
-  { icon: Sparkles, text: 'Someone wins every single day at 20:00 WAT' },
-  { icon: Trophy, text: '₦86,000,000 already paid out this year' },
-  { icon: Banknote, text: 'Ten regular tickets unlock a ₦500 jackpot offer' },
-  { icon: Sparkles, text: 'The next millionaire is one ticket away' },
-  { icon: Trophy, text: 'Real prizes. Shipped to your door. Paid to your bank.' },
-  { icon: Banknote, text: 'No app, no account, no password. Just play.' },
-  { icon: Sparkles, text: 'Tomorrow morning, somebody wakes up ₦4M richer' },
-];
+// Scrolling headlines. Only true statements: figures come from the live
+// stats and products, and are left out when there is nothing to show yet.
+export function MarqueeBar({
+  totalWinners,
+  totalPaidNgn,
+  prizeRange,
+}: {
+  totalWinners?: number;
+  totalPaidNgn?: number;
+  prizeRange?: { min: number; max: number } | null;
+}) {
+  const items: Array<{ icon: typeof Gift; text: string }> = [
+    { icon: Gift, text: 'Win the item, or take the cash' },
+    ...(prizeRange ? [{ icon: Sparkles, text: `Prizes worth up to ${compactNaira(prizeRange.max)}` }] : []),
+    { icon: Trophy, text: 'More players, more winners in every category' },
+    ...(totalWinners && totalWinners > 0 ? [{ icon: Trophy, text: `${totalWinners.toLocaleString('en-NG')} winners so far` }] : []),
+    ...(totalPaidNgn && totalPaidNgn > 0 ? [{ icon: Banknote, text: `${formatNaira(totalPaidNgn)} in prizes paid` }] : []),
+    { icon: ShieldCheck, text: 'Every draw sealed before it runs, and checkable after' },
+    { icon: Sparkles, text: 'Daily and weekend draws in your state' },
+  ];
 
-export function MarqueeBar() {
   return (
     <div className="relative overflow-hidden border-y border-white/5 bg-navy-900 py-4">
       <style>

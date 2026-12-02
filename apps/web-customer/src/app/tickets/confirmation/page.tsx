@@ -129,7 +129,7 @@ export default async function ConfirmationPage({ searchParams }: ConfirmationPag
                 <span className="font-semibold text-amber-700">
                   Direct Sure Jackpot ticket confirmed.
                 </span>{' '}
-                Your ticket has been added to the coming Saturday jackpot draw bucket.
+                Your ticket has been added to the coming weekend jackpot draw.
               </div>
             </div>
           )}

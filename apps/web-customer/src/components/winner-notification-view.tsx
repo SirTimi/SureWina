@@ -1,5 +1,6 @@
 'use client';
 
+import { LICENCE_LINE, LICENCE_SHORT } from '@/lib/site-copy';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Hash, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
@@ -180,7 +181,7 @@ export function WinnerNotificationView({ claimId }: WinnerNotificationViewProps)
         <div className="mt-10 flex flex-col items-center gap-3 border-t border-white/10 pt-8 text-center sm:flex-row sm:justify-center sm:gap-6">
           <div className="inline-flex items-center gap-2 text-xs text-white/60">
             <ShieldCheck className="h-4 w-4 text-amber-400" />
-            Licensed by NLRC · Licence #NL/2025/0241
+            {LICENCE_SHORT}
           </div>
           <span className="hidden text-white/20 sm:inline">·</span>
           <p className="text-xs text-white/50">

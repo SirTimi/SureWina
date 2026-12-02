@@ -104,7 +104,7 @@ export function TicketReceipt({
 
       <div className="promo">
         {isJackpot
-          ? 'Sure Jackpot draws every Saturday'
+          ? 'Weekend draw · item or cash'
           : '10 regular tickets can unlock a ₦500 Jackpot offer'}
       </div>
 

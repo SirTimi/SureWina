@@ -1,9 +1,10 @@
+import { LICENCE_LINE, LICENCE_SHORT } from '@/lib/site-copy';
 import { Check, ShieldCheck, Ticket } from 'lucide-react';
 
 const items = [
   {
     title: 'Licensed and regulated',
-    body: 'Operated under Nigerian lottery regulation with public draw records.',
+    body: 'A licensed raffle, with public draw records.',
   },
   {
     title: 'Verifiable draw process',
@@ -24,7 +25,7 @@ export function SignInTrustPanel() {
       <div className="relative">
         <div className="mb-6 inline-flex items-center gap-2 rounded-sm bg-amber-500 px-3 py-1.5 text-xs font-black uppercase tracking-[0.14em] text-navy-950">
           <ShieldCheck className="h-4 w-4" />
-          NLRC Licence #NL/2025/0241
+          {LICENCE_SHORT}
         </div>
 
         <h2 className="font-display text-5xl font-black leading-[0.98] tracking-[-0.05em] text-white">

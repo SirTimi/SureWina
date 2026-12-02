@@ -601,8 +601,8 @@ export function BuyForm({
               Jackpot tickets
               bought directly go
               straight into the
-              coming Saturday
-              jackpot draw bucket.
+              coming weekend
+              jackpot draw.
             </p>
           </div>
         )}
@@ -767,7 +767,7 @@ export function BuyForm({
 
         <p className="mt-2 text-xs leading-relaxed text-slate-500">
           This is required for
-          lottery board reporting.
+          regulatory reporting.
           You can&apos;t change it
           after purchase.
         </p>

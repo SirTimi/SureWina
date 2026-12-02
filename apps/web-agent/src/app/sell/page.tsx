@@ -46,7 +46,7 @@ function TicketOptionBody({ agent }: { agent: AgentMe }) {
             description: d.productName
               ? d.prizeDescription
               : d.drawType === 'SATURDAY_JACKPOT'
-                ? 'Direct entry into the coming Saturday jackpot.'
+                ? 'Direct entry into the coming weekend jackpot.'
                 : "Regular entry into today's named Surewina draw.",
           })),
         );

@@ -81,8 +81,8 @@ export function TicketReceipt({
       <div className="divider">{DIVIDER}</div>
 
       <div className="block">
-        <div>Jackpot Play is Every Saturday.</div>
-        <div>Jackpot Single Ticket @ N5,000</div>
+        <div>Win the item, or take the cash.</div>
+        <div>Weekend games every weekend.</div>
       </div>
 
       <div className="divider">{DIVIDER}</div>

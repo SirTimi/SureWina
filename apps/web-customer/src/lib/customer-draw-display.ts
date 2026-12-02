@@ -28,7 +28,7 @@ export function getCustomerDrawName(draw: DrawPublic): string {
 export function getCustomerDrawSubtitle(draw: DrawPublic): string {
   if (draw.productName) return draw.prizeDescription;
   if (draw.drawType === 'SATURDAY_JACKPOT') {
-    return 'Direct entry into the coming Saturday jackpot draw.';
+    return 'Direct entry into the coming weekend jackpot draw.';
   }
 
   return 'Regular entry into today’s named Surewina draw.';

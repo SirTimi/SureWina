@@ -14,8 +14,8 @@ const TEMPLATES = [
   },
   {
     id: 'tpl_jackpot',
-    label: 'Saturday jackpot reminder',
-    text: 'Saturday ₦4M jackpot draw is tomorrow. Buy 10 daily tickets and you automatically enter the jackpot.',
+    label: 'Weekend draw reminder',
+    text: 'The SureWina weekend draw is coming up: win big items, or take the cash. Every 10 daily tickets this week unlocks a ₦500 weekend ticket offer.',
   },
   {
     id: 'tpl_winner',

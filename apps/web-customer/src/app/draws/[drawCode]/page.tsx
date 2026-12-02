@@ -144,7 +144,7 @@ export default async function DrawDetailPage({ params }: DrawDetailPageProps) {
                     <p className="mt-3 text-sm leading-relaxed text-slate-500">Cap: {ticketCap.toLocaleString()} tickets per daily draw. Anything above {ticketCap.toLocaleString()} is refunded automatically.</p>
                   </>
                 ) : (
-                  <p className="text-sm leading-relaxed text-slate-500">The jackpot has no daily regular ticket cap. All valid jackpot tickets enter the Saturday draw.</p>
+                  <p className="text-sm leading-relaxed text-slate-500">The jackpot has no daily regular ticket cap. All valid jackpot tickets enter the weekend draw.</p>
                 )}
               </Card>
 

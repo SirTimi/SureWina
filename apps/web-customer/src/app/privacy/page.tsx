@@ -32,8 +32,8 @@ const sections = [
     id: 'why-we-collect',
     title: '2. Why we collect it',
     body: [
-      "Phone number — to deliver your ticket reference, draw alerts, and win notifications. This is mandatory because lottery regulation requires us to identify ticket holders.",
-      'KYC data, only for qualifying cash winners — to comply with National Lottery Regulatory Commission and tax requirements before paying cash prizes.',
+      "Phone number — to deliver your ticket reference, draw alerts, and win notifications. This is mandatory because gaming regulation requires us to identify ticket holders.",
+      'KYC data, only for qualifying cash winners — to comply with gaming regulation and tax requirements before paying cash prizes.',
       'Server logs — to detect fraud, debug technical issues, prevent abuse, and respond to security incidents.',
     ],
   },
@@ -50,7 +50,7 @@ const sections = [
     id: 'how-long-we-keep-it',
     title: '4. How long we keep it',
     body: [
-      'Phone number, ticket records, and audit logs may be kept for up to 7 years where required for lottery, tax, fraud prevention, and regulatory record-keeping.',
+      'Phone number, ticket records, and audit logs may be kept for up to 7 years where required for gaming regulation, tax, fraud prevention, and regulatory record-keeping.',
       'KYC documents are retained only as long as required for verification, payout, legal compliance, dispute handling, and regulatory obligations.',
       'Server logs are kept for security and abuse prevention, then deleted or anonymised when no longer needed.',
       'If you self-exclude permanently, identifiers required to enforce that exclusion may be kept on a permanent block list so the exclusion cannot be bypassed.',

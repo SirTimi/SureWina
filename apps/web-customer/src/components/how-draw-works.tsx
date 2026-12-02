@@ -1,3 +1,4 @@
+import { LICENCE_LINE } from '@/lib/site-copy';
 import { ExternalLink, Hash, Lock, Shield } from 'lucide-react';
 import { Card } from '@surewina/ui';
 
@@ -9,9 +10,8 @@ interface HowDrawWorksProps {
 const items = [
   {
     icon: Shield,
-    title: 'Licensed under NLRC',
-    body:
-      'National Lottery Regulatory Commission, Licence #NL/2025/0241. Your ticket is a legally registered raffle entry.',
+    title: 'A licensed raffle',
+    body: `${LICENCE_LINE} Your ticket is a registered raffle entry.`,
   },
   {
     icon: Hash,

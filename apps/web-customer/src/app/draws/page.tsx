@@ -22,7 +22,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: 'Active draws · Surewina',
   description:
-    'Every Surewina draw currently open for tickets. Daily product draws and the Saturday ₦4M jackpot.',
+    'Every SureWina draw open for tickets now: daily and weekend games. Win the item, or take the cash.',
 };
 
 export default async function DrawsPage() {
@@ -77,9 +77,8 @@ export default async function DrawsPage() {
             </h1>
 
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-slate-700 sm:text-lg">
-              Daily product draws plus the Saturday {formatNaira(4000000)} jackpot.
-              One ticket puts you in the running. Every draw publishes its RNG seed
-              before it runs.
+              Daily and weekend games. Every prize is an item worth a set amount, or
+              take the cash. Every draw publishes its RNG seed before it runs.
             </p>
 
             {stateContext.perState && (
@@ -110,12 +109,12 @@ export default async function DrawsPage() {
                 </div>
 
                 <h2 className="mt-3 font-display text-3xl font-black tracking-[-0.03em] text-navy-950 sm:text-4xl">
-                  Saturday jackpot.
+                  Weekend games.
                 </h2>
 
                 <p className="mt-2 max-w-xl text-base leading-relaxed text-slate-600">
-                  Drawn live every Saturday at 21:00 WAT. Cash prize, paid to your bank
-                  within 24 hours of KYC clearance.
+                  The biggest items of the week, or the cash equivalent. Cash prizes are
+                  paid to your bank after identity checks.
                 </p>
               </div>
             </div>
@@ -143,15 +142,15 @@ export default async function DrawsPage() {
                       </div>
 
                       <h3 className="mt-5 font-display text-3xl font-black leading-tight tracking-[-0.04em] text-white">
-                        One Saturday draw.
+                        The big weekend draw.
                         <br />
-                        One major cash prize.
+                        Big items, or the cash.
                       </h3>
 
                       <p className="mt-4 text-sm leading-relaxed text-white/75">
-                        The Saturday jackpot is the main weekly draw. Your ticket enters
-                        you into the {formatNaira(4000000)} cash prize pool, with results
-                        published publicly after the draw.
+                        The weekend games are the main draws of the week. Every prize is
+                        an item worth a set amount, or the cash equivalent, and results
+                        are published after the draw.
                       </p>
                     </div>
 
@@ -159,7 +158,7 @@ export default async function DrawsPage() {
                       <JackpotPoint
                         icon={<CalendarDays className="h-4 w-4" />}
                         title="Draw time"
-                        body="Every Saturday · 21:00 WAT"
+                        body="At the weekend · shown on each draw"
                       />
                       <JackpotPoint
                         icon={<ShieldCheck className="h-4 w-4" />}
@@ -194,8 +193,9 @@ export default async function DrawsPage() {
               </h2>
 
               <p className="mt-2 max-w-xl text-base leading-relaxed text-slate-600">
-                A new product prize every day. Tickets are ₦500 each. Every 10 regular
-                tickets in an active weekly cycle unlocks an optional ₦500 jackpot ticket offer.
+                Daily games draw at set times every day. Every prize is an item worth a set
+                amount, or the cash. Every 10 regular tickets in an active weekly cycle unlocks
+                an optional ₦500 weekend jackpot ticket offer.
               </p>
             </div>
           </div>
@@ -235,7 +235,7 @@ export default async function DrawsPage() {
 
               <p className="mt-3 max-w-md text-sm leading-relaxed text-white/75">
                 Every 10 regular tickets in the active weekly cycle unlocks one
-                discounted Saturday jackpot ticket offer for ₦500. The ticket is not
+                discounted weekend jackpot ticket offer for ₦500. The ticket is not
                 issued until you choose to purchase it.
               </p>
 
@@ -269,9 +269,9 @@ export default async function DrawsPage() {
               </p>
 
               <ul className="mt-4 space-y-3 text-sm leading-relaxed text-white/80">
-                <MathItem>1 daily ticket = ₦500</MathItem>
+                <MathItem>Each daily game has its own ticket price</MathItem>
                 <MathItem>10 daily tickets = eligibility for 1 ₦500 jackpot ticket</MathItem>
-                <MathItem>1 Saturday jackpot ticket alone = ₦5,000</MathItem>
+                <MathItem>A weekend jackpot ticket on its own costs its full price</MathItem>
                 <MathItem>The discounted jackpot ticket is a separate optional purchase</MathItem>
               </ul>
             </div>
