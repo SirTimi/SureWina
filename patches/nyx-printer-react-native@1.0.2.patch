@@ -1,16 +1,183 @@
+diff --git a/android/build.gradle b/android/build.gradle
+index b97b13d37dfd91b8de1d8a60ef11adad5c21d567..dd04530ed64ee7770fce3ddbd0c2cfbd8dfbbe37 100644
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -1,133 +1,49 @@
+-buildscript {
+-  // Buildscript is evaluated before everything else so we can't use getExtOrDefault
+-  def kotlin_version = rootProject.ext.has('kotlinVersion') ? rootProject.ext.get('kotlinVersion') : project.properties['NyxPrinterReactNative_kotlinVersion']
+-
+-  repositories {
+-    google()
+-    jcenter()
+-  }
+-
+-  dependencies {
+-    classpath 'com.android.tools.build:gradle:4.0.0'
+-    // noinspection DifferentKotlinGradleVersion
+-    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+-  }
+-}
++// Rewritten for React Native 0.81 / Android Gradle Plugin 8 (Expo SDK 54).
++// The original pinned AGP 4.0, jcenter, Java 8 and React Native 0.63.4 and
++// had no namespace, which current Android builds refuse. The root project
++// supplies the Android and Kotlin Gradle plugins.
+ 
+ apply plugin: 'com.android.library'
+ apply plugin: 'kotlin-android'
+ 
+-def getExtOrDefault(name) {
+-  return rootProject.ext.has(name) ? rootProject.ext.get(name) : project.properties['NyxPrinterReactNative_' + name]
+-}
+-
+-def getExtOrIntegerDefault(name) {
+-  return rootProject.ext.has(name) ? rootProject.ext.get(name) : (project.properties['NyxPrinterReactNative_' + name]).toInteger()
++def safeExtGet(prop, fallback) {
++  rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
+ }
+ 
+ android {
+-  compileSdkVersion getExtOrIntegerDefault('compileSdkVersion')
+-  buildToolsVersion getExtOrDefault('buildToolsVersion')
+-  defaultConfig {
+-    minSdkVersion 16
+-    targetSdkVersion getExtOrIntegerDefault('targetSdkVersion')
+-    versionCode 1
+-    versionName "1.0"
++  namespace "com.nyxprinterreactnative"
++  compileSdkVersion safeExtGet('compileSdkVersion', 35)
+ 
++  defaultConfig {
++    minSdkVersion safeExtGet('minSdkVersion', 24)
++    targetSdkVersion safeExtGet('targetSdkVersion', 35)
+   }
+ 
+   buildFeatures {
+     aidl true
++    buildConfig false
+   }
+-  buildTypes {
+-    release {
+-      minifyEnabled false
+-    }
+-  }
+-  lintOptions {
+-    disable 'GradleCompatible'
+-  }
+-  compileOptions {
+-    sourceCompatibility JavaVersion.VERSION_1_8
+-    targetCompatibility JavaVersion.VERSION_1_8
+-  }
+-}
+ 
+-repositories {
+-  mavenCentral()
+-  jcenter()
+-  google()
+-
+-  def found = false
+-  def defaultDir = null
+-  def androidSourcesName = 'React Native sources'
+-
+-  if (rootProject.ext.has('reactNativeAndroidRoot')) {
+-    defaultDir = rootProject.ext.get('reactNativeAndroidRoot')
+-  } else {
+-    defaultDir = new File(
+-            projectDir,
+-            '/../../../node_modules/react-native/android'
+-    )
++  compileOptions {
++    sourceCompatibility JavaVersion.VERSION_17
++    targetCompatibility JavaVersion.VERSION_17
+   }
+ 
+-  if (defaultDir.exists()) {
+-    maven {
+-      url defaultDir.toString()
+-      name androidSourcesName
+-    }
+-
+-    logger.info(":${project.name}:reactNativeAndroidRoot ${defaultDir.canonicalPath}")
+-    found = true
+-  } else {
+-    def parentDir = rootProject.projectDir
+-
+-    1.upto(5, {
+-      if (found) return true
+-      parentDir = parentDir.parentFile
+-
+-      def androidSourcesDir = new File(
+-              parentDir,
+-              'node_modules/react-native'
+-      )
+-
+-      def androidPrebuiltBinaryDir = new File(
+-              parentDir,
+-              'node_modules/react-native/android'
+-      )
+-
+-      if (androidPrebuiltBinaryDir.exists()) {
+-        maven {
+-          url androidPrebuiltBinaryDir.toString()
+-          name androidSourcesName
+-        }
+-
+-        logger.info(":${project.name}:reactNativeAndroidRoot ${androidPrebuiltBinaryDir.canonicalPath}")
+-        found = true
+-      } else if (androidSourcesDir.exists()) {
+-        maven {
+-          url androidSourcesDir.toString()
+-          name androidSourcesName
+-        }
+-
+-        logger.info(":${project.name}:reactNativeAndroidRoot ${androidSourcesDir.canonicalPath}")
+-        found = true
+-      }
+-    })
++  kotlinOptions {
++    jvmTarget = '17'
+   }
+ 
+-  if (!found) {
+-    throw new GradleException(
+-            "${project.name}: unable to locate React Native android sources. " +
+-                    "Ensure you have you installed React Native as a dependency in your project and try again."
+-    )
++  lint {
++    abortOnError false
+   }
+ }
+ 
+-def kotlin_version = getExtOrDefault('kotlinVersion')
++repositories {
++  google()
++  mavenCentral()
++}
+ 
+ dependencies {
+-  // noinspection GradleDynamicVersion
+-  api 'com.facebook.react:react-native:0.63.4'
+-  implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
++  // Resolved to the app's own react-android by the React Native Gradle plugin.
++  implementation 'com.facebook.react:react-android'
+ }
+diff --git a/android/gradle.properties b/android/gradle.properties
+deleted file mode 100644
+index 670987c2404a438ffb08539109c124ca02ee2549..0000000000000000000000000000000000000000
 diff --git a/android/src/main/AndroidManifest.xml b/android/src/main/AndroidManifest.xml
-index 9c85070b7dfadd7875c638f94612f7b89a207efb..99198e56dddf0dfddab17db6c3b835e47901cc9e 100644
+index 9c85070b7dfadd7875c638f94612f7b89a207efb..a5d10e91c5794256949672db519b92ec009d94c6 100644
 --- a/android/src/main/AndroidManifest.xml
 +++ b/android/src/main/AndroidManifest.xml
-@@ -1,6 +1,5 @@
- <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-           package="com.nyxprinterreactnative">
+@@ -1,6 +1,4 @@
+-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+-          package="com.nyxprinterreactnative">
 -  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
    <queries>
      <package android:name="com.incar.printerservice"/>
      <package android:name="net.nyx.printerservice"/>
 diff --git a/android/src/main/java/com/nyxprinterreactnative/NyxPrinterModule.kt b/android/src/main/java/com/nyxprinterreactnative/NyxPrinterModule.kt
-index c6453edab972c1bc997395a3466691f3a83061c5..074ad616a3745184069c74f1cff4e1f7e66252d4 100644
+index c6453edab972c1bc997395a3466691f3a83061c5..aa7af0e4c00a1a23351fef5fffed9b60a7308001 100644
 --- a/android/src/main/java/com/nyxprinterreactnative/NyxPrinterModule.kt
 +++ b/android/src/main/java/com/nyxprinterreactnative/NyxPrinterModule.kt
 @@ -65,7 +65,14 @@ class NyxPrinterModule(private val reactContext: ReactApplicationContext) :
@@ -29,6 +196,24 @@ index c6453edab972c1bc997395a3466691f3a83061c5..074ad616a3745184069c74f1cff4e1f7
    }
  
    private val qscReceiver: BroadcastReceiver = object : BroadcastReceiver() {
+@@ -108,7 +115,7 @@ class NyxPrinterModule(private val reactContext: ReactApplicationContext) :
+   }
+ 
+   private val activityEventListener = object : BaseActivityEventListener() {
+-    override fun onActivityResult(activity: Activity?, requestCode: Int, resultCode: Int, intent: Intent?) {
++    override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, intent: Intent?) {
+       if (requestCode == RC_SCAN && resultCode == RESULT_OK && intent != null) {
+         val result: String? = intent.getStringExtra("SCAN_RESULT")
+         result?.let { sendScanResult("SCAN_RESULT", result) }
+@@ -145,7 +152,7 @@ class NyxPrinterModule(private val reactContext: ReactApplicationContext) :
+         // play vibrate when get the scan result, default true
+         intent.putExtra("PLAY_VIBRATE", map.getBoolean("playVibrate"));
+       }
+-      currentActivity?.startActivityForResult(intent, RC_SCAN)
++      reactContext.currentActivity?.startActivityForResult(intent, RC_SCAN)
+     } catch (e: Exception) {
+       promise.reject(SDK_FEATURE_NOT_SUPPORT.toString(), msg(SDK_FEATURE_NOT_SUPPORT))
+     }
 @@ -396,6 +403,9 @@ class NyxPrinterModule(private val reactContext: ReactApplicationContext) :
      if (map.hasKey("align")) {
        format.ali = map.getInt("align")
@@ -39,6 +224,19 @@ index c6453edab972c1bc997395a3466691f3a83061c5..074ad616a3745184069c74f1cff4e1f7
      if (map.hasKey("font")) {
        val font = map.getString("font")
        format.font = 5
+diff --git a/android/src/main/java/com/nyxprinterreactnative/NyxPrinterPackage.kt b/android/src/main/java/com/nyxprinterreactnative/NyxPrinterPackage.kt
+index 9913897efe8f1bf44a95c2a685836c020a9df514..9f3a7a716764745c32c0432f2449bd81339302a5 100644
+--- a/android/src/main/java/com/nyxprinterreactnative/NyxPrinterPackage.kt
++++ b/android/src/main/java/com/nyxprinterreactnative/NyxPrinterPackage.kt
+@@ -11,7 +11,7 @@ class NyxPrinterPackage : ReactPackage {
+         return listOf(NyxPrinterModule(reactContext))
+     }
+ 
+-    override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> {
++    override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<in Nothing, in Nothing>> {
+         return emptyList()
+     }
+ }
 diff --git a/lib/typescript/index.d.ts b/lib/typescript/index.d.ts
 index 0ee39e8d609b3a6c7908fdad801d1dd6c210e946..0f2dec71cea36c5ade0b4bbd0ef8f8da5d507536 100644
 --- a/lib/typescript/index.d.ts
