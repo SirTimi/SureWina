@@ -58,15 +58,7 @@ export function HomeScreen() {
       >
         <View style={styles.homeHeading}>
           <Brand />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Account ${agent.agentCode}: details and sign out`}
-            onPress={() => navigation.navigate('More')}
-            style={({ pressed }) => [styles.accountButton, pressed && styles.walletPressed]}
-          >
-            <Text style={styles.agentIdentifier}>{agent.agentCode}</Text>
-            <Icon name="account-circle-outline" size={26} />
-          </Pressable>
+          <Text style={styles.agentIdentifier}>{agent.agentCode}</Text>
         </View>
         <Text style={styles.greeting}>Hello, {agent.fullName.split(' ')[0]}.</Text>
         <Text style={shared.bodyCopy}>Here is how your SureWina business is doing today.</Text>
@@ -133,8 +125,14 @@ export function HomeScreen() {
 
             <View style={shared.sectionHeading}>
               <Text style={shared.sectionTitle}>Recent sales</Text>
-              <Pressable accessibilityRole="button" onPress={() => { void load(); }} disabled={refreshing}>
-                <Text style={styles.refreshLabel}>Refresh</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="See all sales"
+                onPress={() => navigation.navigate('Sales')}
+                style={styles.seeAll}
+              >
+                <Text style={styles.refreshLabel}>See all</Text>
+                <Icon name="chevron-right" size={18} />
               </Pressable>
             </View>
             <View style={styles.salesCard}>
@@ -171,7 +169,7 @@ const styles = StyleSheet.create({
   walletFootnote: { color: '#E1EAFE', fontSize: 12, flex: 1 },
   walletOpen: { color: colors.yellow, fontSize: 12, fontWeight: '800' },
   walletPressed: { opacity: 0.9 },
-  accountButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingLeft: 8 },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4, paddingLeft: 8 },
   sectionAside: { fontSize: 11, color: colors.muted, fontWeight: '700' },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11 },
   sellingCard: { padding: 16, borderRadius: 15, marginTop: 17, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },

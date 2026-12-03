@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
-import * as WebBrowser from 'expo-web-browser';
 import type {
   AgentCbaWalletView, WalletFundingView, WalletLedgerTransaction, WalletView,
 } from '@surewina/api-client';
 import { api, authorized, SessionExpiredError } from '../api';
+import { InAppCheckout } from '../checkout';
 import { useAuth } from '../auth';
 import { messageOf, naira } from '../format';
 import { Chips, Field, Notice, Page, Pill, Section, layout } from '../layout';
@@ -166,15 +166,16 @@ export function WalletScreen({ navigation }: HomeStackProps<'Wallet'>) {
   );
 }
 
-// Top-up by card or bank transfer through Monnify's checkout, opened in a
-// browser inside the app. Monnify sends the agent back to the web app, so
-// the app checks the result itself when the agent returns.
+// Top-up by card, transfer or USSD through Monnify's checkout, shown
+// inside the app. When Monnify finishes, the page closes itself and the app
+// checks the payment; the agent never leaves the app.
 function TopUp({ onChanged }: { onChanged: () => void }) {
   const { expire } = useAuth();
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<{ reference: string; amountNgn: number } | null>(null);
+  const [pending, setPending] = useState<{ reference: string; amountNgn: number; url: string } | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [status, setStatus] = useState<WalletFundingView | null>(null);
   const checking = useRef(false);
 
@@ -213,14 +214,9 @@ function TopUp({ onChanged }: { onChanged: () => void }) {
     setStatus(null);
     try {
       const funding = await authorized(() => api.agents.initiateWalletFunding({ gateway: 'MONNIFY', amountNgn }));
-      setPending({ reference: funding.reference, amountNgn: funding.amountNgn });
+      setPending({ reference: funding.reference, amountNgn: funding.amountNgn, url: funding.authorizationUrl });
       setAmount('');
-      await WebBrowser.openBrowserAsync(funding.authorizationUrl, {
-        showTitle: true,
-        enableBarCollapsing: true,
-        toolbarColor: colors.blue,
-      });
-      await check(funding.reference);
+      setCheckoutOpen(true);
     } catch (cause) {
       if (cause instanceof SessionExpiredError) { expire(cause.message); return; }
       setError(messageOf(cause, 'Could not start the top-up. Try again.'));
@@ -242,6 +238,7 @@ function TopUp({ onChanged }: { onChanged: () => void }) {
               : 'Waiting for Monnify to confirm the payment. If you have paid, check again in a moment.'}
           </Text>
           <TextButton label="Check payment" onPress={() => { void check(pending.reference); }} />
+          <TextButton label="Continue paying" onPress={() => setCheckoutOpen(true)} />
         </View>
       ) : null}
       {status?.status === 'CREDITED' ? <Notice tone="good" text={`${naira(status.amountNgn)} was added to your wallet.`} /> : null}
@@ -262,9 +259,15 @@ function TopUp({ onChanged }: { onChanged: () => void }) {
         keyboardType="number-pad"
         placeholder="Other amount"
         maxLength={9}
-        hint="Pay by card, transfer or USSD on Monnify."
+        hint="Pay by card, bank transfer or USSD, right here in the app."
       />
       <ErrorText message={error} />
+      <InAppCheckout
+        url={checkoutOpen && pending ? pending.url : null}
+        amountNgn={pending?.amountNgn ?? 0}
+        onFinished={() => { setCheckoutOpen(false); if (pending) void check(pending.reference); }}
+        onCancel={() => { setCheckoutOpen(false); if (pending) void check(pending.reference); }}
+      />
       <PrimaryButton
         label={amountNgn ? `Top up ${naira(amountNgn)}` : 'Top up'}
         loading={busy}

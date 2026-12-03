@@ -11,6 +11,7 @@ import { Icon } from '../icons';
 import { messageOf, naira } from '../format';
 import { ReceiptActions } from '../receipt-actions';
 import { watStamp } from '../receipt';
+import type { HomeStackProps } from '../routes';
 import { colors } from '../theme';
 import { ErrorText, TextButton, shared } from '../ui';
 
@@ -19,7 +20,7 @@ const PAGE_SIZE = 20;
 
 // Every sale from this agent, newest first. Tap one to see its tickets,
 // reprint them or share them.
-export function SalesScreen() {
+export function SalesScreen({ navigation }: HomeStackProps<'Sales'>) {
   const { expire } = useAuth();
   const [rows, setRows] = useState<SaleRow[] | null>(null);
   const [page, setPage] = useState(1);
@@ -68,6 +69,10 @@ export function SalesScreen() {
         refreshControl={<RefreshControl refreshing={loading && page === 1} onRefresh={() => { void load(1); }} tintColor={colors.blue} />}
         ListHeaderComponent={
           <View style={styles.header}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back to Home" onPress={() => navigation.goBack()} style={styles.back}>
+              <Icon name="chevron-left" size={24} />
+              <Text style={styles.backText}>Home</Text>
+            </Pressable>
             <Text style={shared.eyebrow}>HISTORY</Text>
             <Text style={styles.title}>Sales</Text>
             <Text style={shared.bodyCopy}>Tap a sale to reprint or share its tickets.</Text>

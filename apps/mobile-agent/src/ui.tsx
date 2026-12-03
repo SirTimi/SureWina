@@ -1,18 +1,16 @@
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from './theme';
 
-const LOGO = require('../assets/logo.png');
-const LOGO_LIGHT = require('../assets/logo-light.png');
-const LOGO_RATIO = 1200 / 474;
+const MARK = require('../assets/mark.png');
+const MARK_RATIO = 576 / 619; // width / height of the gift-box mark
 
-// The SureWina logo with the AGENT tag. `inverted` for dark backgrounds;
-// `size` is the logo height.
-export function Brand({ inverted = false, size = 36 }: { inverted?: boolean; size?: number }) {
+// The SureWina gift box with the AGENT tag. `size` is the box height.
+export function Brand({ size = 34 }: { size?: number; inverted?: boolean }) {
   return (
     <View style={styles.brand}>
       <Image
-        source={inverted ? LOGO_LIGHT : LOGO}
-        style={{ height: size, width: size * LOGO_RATIO }}
+        source={MARK}
+        style={{ height: size, width: size * MARK_RATIO }}
         resizeMode="contain"
         accessibilityLabel="SureWina"
       />

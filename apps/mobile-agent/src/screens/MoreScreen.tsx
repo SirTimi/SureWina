@@ -1,19 +1,31 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
+import * as IntentLauncher from 'expo-intent-launcher';
 import { useAuth } from '../auth';
 import { Icon } from '../icons';
-import type { HomeStackProps } from '../routes';
 import { colors } from '../theme';
 import { TextButton, shared } from '../ui';
 
-// Who is signed in on this terminal, the app version (for support calls),
-// and sign-out.
-export function MoreScreen({ navigation }: HomeStackProps<'More'>) {
+const PACKAGE = Constants.expoConfig?.android?.package ?? 'com.surewina.agent';
+
+// Who is signed in on this terminal, starting the app on power-on, the app
+// version (for support calls), and sign-out.
+export function MoreScreen() {
   const { agent, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
   const version = Constants.expoConfig?.version ?? 'unknown';
+
+  const openSettings = async (action: string, withPackage: boolean) => {
+    setSettingsError(null);
+    try {
+      await IntentLauncher.startActivityAsync(action, withPackage ? { data: `package:${PACKAGE}` } : undefined);
+    } catch {
+      setSettingsError('This terminal does not have that setting. Ask SureWina support to set it up.');
+    }
+  };
 
   const rows: Array<[string, string]> = agent
     ? [
@@ -28,12 +40,8 @@ export function MoreScreen({ navigation }: HomeStackProps<'More'>) {
   return (
     <SafeAreaView style={shared.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.body}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back to Home" onPress={() => navigation.goBack()} style={styles.back}>
-          <Icon name="chevron-left" size={24} />
-          <Text style={styles.backText}>Home</Text>
-        </Pressable>
         <Text style={shared.eyebrow}>ACCOUNT</Text>
-        <Text style={styles.title}>This terminal</Text>
+        <Text style={styles.title}>Your account</Text>
         <View style={[shared.card, styles.list]}>
           {rows.map(([label, value], index) => (
             <View key={label} style={[styles.row, index < rows.length - 1 && styles.divider]}>
@@ -42,6 +50,30 @@ export function MoreScreen({ navigation }: HomeStackProps<'More'>) {
             </View>
           ))}
         </View>
+
+        {Platform.OS === 'android' ? (
+          <>
+            <Text style={[shared.sectionTitle, styles.sectionGap]}>Start on power-on</Text>
+            <View style={[shared.card, styles.setup]}>
+              <Text style={styles.setupText}>
+                So SureWina opens by itself whenever this terminal is switched on, do both once:
+              </Text>
+              <SetupStep
+                icon="home-import-outline"
+                title="Make SureWina the home screen"
+                detail="Choose SureWina Agent, then Always."
+                onPress={() => { void openSettings('android.settings.HOME_SETTINGS', false); }}
+              />
+              <SetupStep
+                icon="power"
+                title="Allow it to open on start-up"
+                detail="Turn on Display over other apps for SureWina Agent."
+                onPress={() => { void openSettings('android.settings.action.MANAGE_OVERLAY_PERMISSION', true); }}
+              />
+              {settingsError ? <Text style={styles.settingsError}>{settingsError}</Text> : null}
+            </View>
+          </>
+        ) : null}
 
         <View style={styles.signOut}>
           <TextButton
@@ -61,9 +93,36 @@ export function MoreScreen({ navigation }: HomeStackProps<'More'>) {
   );
 }
 
+function SetupStep({ icon, title, detail, onPress }: {
+  icon: 'home-import-outline' | 'power'; title: string; detail: string; onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.step, pressed && styles.pressed]}
+    >
+      <View style={styles.stepIcon}><Icon name={icon} size={22} /></View>
+      <View style={styles.stepText}>
+        <Text style={styles.stepTitle}>{title}</Text>
+        <Text style={styles.stepDetail}>{detail}</Text>
+      </View>
+      <Icon name="chevron-right" size={22} color={colors.muted} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  back: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingRight: 10, marginLeft: -6, marginBottom: 4 },
-  backText: { color: colors.blue, fontWeight: '800', fontSize: 15 },
+  sectionGap: { marginTop: 18 },
+  setup: { gap: 4 },
+  setupText: { fontSize: 13, lineHeight: 19, color: colors.muted, paddingVertical: 6 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  pressed: { opacity: 0.7 },
+  stepIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#E8EFFB', alignItems: 'center', justifyContent: 'center' },
+  stepText: { flex: 1, gap: 2 },
+  stepTitle: { fontSize: 14, fontWeight: '800', color: colors.blueDark },
+  stepDetail: { fontSize: 12, color: colors.muted },
+  settingsError: { fontSize: 12, color: colors.danger, paddingVertical: 6 },
   body: { padding: 20, paddingBottom: 40, gap: 8 },
   title: { fontSize: 29, fontWeight: '800', letterSpacing: -1, color: colors.blueDark, marginBottom: 12 },
   list: { paddingVertical: 4 },

@@ -21,13 +21,13 @@ import { SignInScreen } from './screens/SignInScreen';
 import { LoadingScreen, OfflineScreen } from './screens/StatusScreens';
 import { colors } from './theme';
 
-// Four tabs for the counter: Home, Sell, Pay out, Sales. Wallet opens from
-// the Home balance card; account and sign-out from the Home header.
+// Four tabs: Home, Sell, Pay out, Account. Wallet opens from the Home
+// balance card and the full sales history from "See all" on Home.
 export type TabParams = {
   Home: undefined;
   Sell: undefined;
   Payout: undefined;
-  Sales: undefined;
+  Account: undefined;
 };
 
 const Tab = createBottomTabNavigator<TabParams>();
@@ -69,7 +69,7 @@ function HomeTab() {
       <HomeStack.Screen name="Withdraw" component={WithdrawScreen} />
       <HomeStack.Screen name="AddBankAccount" component={AddBankAccountScreen} />
       <HomeStack.Screen name="WithdrawalPin" component={WithdrawalPinScreen} />
-      <HomeStack.Screen name="More" component={MoreScreen} />
+      <HomeStack.Screen name="Sales" component={SalesScreen} />
     </HomeStack.Navigator>
   );
 }
@@ -104,9 +104,9 @@ function SignedInTabs() {
         options={{ title: 'Pay out', tabBarIcon: tabIcon('trophy', 'trophy-outline') }}
       />
       <Tab.Screen
-        name="Sales"
-        component={SalesScreen}
-        options={{ tabBarIcon: tabIcon('receipt-text', 'receipt-text-outline') }}
+        name="Account"
+        component={MoreScreen}
+        options={{ tabBarIcon: tabIcon('account-circle', 'account-circle-outline') }}
       />
     </Tab.Navigator>
   );

@@ -6,9 +6,9 @@ import { useAuth } from '../auth';
 import { colors } from '../theme';
 import { Brand, ErrorText, PrimaryButton, TextButton, shared } from '../ui';
 
-const LOGO = require('../../assets/logo.png');
+const MARK = require('../../assets/mark.png');
 
-// Matches the native splash (white, logo 260 wide, centred) so start-up
+// Matches the native splash (white, gift box 120 wide, centred) so start-up
 // moves from one to the other without a jump.
 export function LoadingScreen() {
   // Full screen like the native splash (no safe-area padding), so the logo
@@ -18,7 +18,7 @@ export function LoadingScreen() {
     <View style={[shared.safe, styles.splash]}>
       <StatusBar style="dark" />
       <View style={styles.loadingBody}>
-        <Image source={LOGO} style={styles.loadingLogo} resizeMode="contain" accessibilityLabel="SureWina" />
+        <Image source={MARK} style={styles.loadingLogo} resizeMode="contain" accessibilityLabel="SureWina" />
         <View style={styles.loadingBelow}>
           <Text style={styles.loadingCaption}>YOUR SALES. YOUR BUSINESS.</Text>
           <ActivityIndicator size="large" color={colors.blue} style={styles.loadingSpinner} />
@@ -59,7 +59,7 @@ export function OfflineScreen() {
 
 const styles = StyleSheet.create({
   splash: { backgroundColor: colors.white },
-  loadingLogo: { width: 260, height: 260 * 474 / 1200 },
+  loadingLogo: { width: 120, height: 120 * 619 / 576 },
   loadingBody: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingBelow: { position: 'absolute', top: '58%', left: 0, right: 0, alignItems: 'center' },
   loadingCaption: { color: colors.blueDark, fontSize: 11, letterSpacing: 2, marginTop: 16, fontWeight: '700' },
