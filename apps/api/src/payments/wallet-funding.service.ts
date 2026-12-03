@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import { ConfigService } from '@nestjs/config';
@@ -21,6 +22,7 @@ import {
 import { randomUUID } from 'crypto';
 
 import { PrismaService } from '../database/prisma.service';
+import { AgentInboxService } from '../agent-app/agent-inbox.service';
 import { AuditService } from '../audit/audit.service';
 import { WalletService } from '../wallet/wallet.service';
 
@@ -86,6 +88,10 @@ export class WalletFundingService {
 
     private readonly verification:
       PaymentVerificationService,
+
+    @Optional()
+    private readonly inbox?:
+      AgentInboxService,
   ) {}
 
   // ─────────────────────────────────────────────────────────

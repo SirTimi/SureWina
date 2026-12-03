@@ -1640,6 +1640,23 @@ export class AdminModule {
   }
 
   // Draws are separate per state; a Super Admin switches states on and off.
+  // Agent app: messages to agents, and the terminals' supervisor PIN.
+  async agentMessages(): Promise<{ messages: AdminAgentMessage[] }> {
+    return this.client.get('/admin/agent-app/messages');
+  }
+
+  async sendAgentMessage(input: { title: string; body: string; stateCode?: string }): Promise<{ broadcastId: string; agents: number }> {
+    return this.client.post('/admin/agent-app/messages', input);
+  }
+
+  async kioskPinStatus(): Promise<{ set: boolean; updatedAt: string | null }> {
+    return this.client.get('/admin/agent-app/kiosk');
+  }
+
+  async setKioskPin(pin: string): Promise<{ set: boolean; updatedAt: string | null }> {
+    return this.client.put('/admin/agent-app/kiosk/supervisor-pin', { pin });
+  }
+
   async drawStates(): Promise<AdminDrawStates> {
     return this.client.get('/admin/draw-states');
   }
@@ -2153,3 +2170,14 @@ export class AdminModule {
     return this.updateCollectionPoint(pointId, { isActive: false });
   }
 }
+
+export interface AdminAgentMessage {
+  broadcastId: string;
+  title: string;
+  body: string;
+  stateCode: string | null;
+  sentAt: string;
+  agents: number;
+  read: number;
+}
+

@@ -8,6 +8,8 @@ export type HomeStackParams = {
   AddBankAccount: undefined;
   WithdrawalPin: undefined;
   Sales: undefined;
+  Earnings: undefined;
+  Notifications: undefined;
 };
 
 export type HomeStackProps<K extends keyof HomeStackParams> = NativeStackScreenProps<HomeStackParams, K>;

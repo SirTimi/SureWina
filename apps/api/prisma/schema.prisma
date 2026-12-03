@@ -177,6 +177,8 @@ model Agent {
   createdAt           DateTime                 @default(now()) @map("created_at")
   updatedAt           DateTime                 @updatedAt @map("updated_at")
   tickets             Ticket[]
+  devices             AgentDevice[]
+  notifications       AgentNotification[]
   paymentTransactions PaymentTransaction[]
   remittances         Remittance[]
   disbursements       CommissionDisbursement[]
@@ -2253,6 +2255,46 @@ model WhtDeduction {
 
 // Scalar business settings, editable in admin instead of redeploying.
 // Values are strings; the service parses. Every change is CRITICAL-audited.
+// ─── AGENT APP: DEVICES AND NOTIFICATIONS ───────────────────
+
+// A terminal or phone signed in to the agent app, with its push token.
+// One row per token; a token moves to whoever signs in on that device.
+model AgentDevice {
+  deviceId   String   @id @default(uuid()) @map("device_id")
+  agentId    String   @map("agent_id")
+  agent      Agent    @relation(fields: [agentId], references: [agentId], onDelete: Cascade)
+  pushToken  String   @unique @map("push_token") @db.VarChar(255)
+  platform   String   @db.VarChar(16)
+  appVersion String?  @map("app_version") @db.VarChar(32)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([agentId])
+  @@map("agent_devices")
+}
+
+// What the agent is told: kept as an inbox in the app, and pushed to the
+// agent's devices by the worker (pushedAt set once sent).
+model AgentNotification {
+  notificationId String    @id @default(uuid()) @map("notification_id")
+  agentId        String    @map("agent_id")
+  agent          Agent     @relation(fields: [agentId], references: [agentId], onDelete: Cascade)
+  // TOP_UP, RESULTS, MESSAGE
+  kind           String    @db.VarChar(32)
+  title          String    @db.VarChar(120)
+  body           String    @db.VarChar(1000)
+  data           Json?
+  // Stops the same notice being created twice (e.g. RESULTS:<drawId>:<agentId>).
+  dedupeKey      String?   @unique @map("dedupe_key") @db.VarChar(160)
+  readAt         DateTime? @map("read_at")
+  pushedAt       DateTime? @map("pushed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([agentId, createdAt])
+  @@index([pushedAt, createdAt])
+  @@map("agent_notifications")
+}
+
 model SystemSetting {
   key              String   @id
   value            String

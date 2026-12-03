@@ -9,10 +9,12 @@
     "type-check": "tsc --noEmit",
     "build": "tsc --noEmit",
     "test": "node --experimental-strip-types --test src/*.test.mjs",
-    "postinstall": "pnpm --filter @surewina/types build && pnpm --filter @surewina/api-client build"
+    "postinstall": "pnpm --filter @surewina/types build && pnpm --filter @surewina/api-client build",
+    "update": "node scripts/publish-update.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
+    "@react-native-community/netinfo": "11.4.1",
     "@react-navigation/bottom-tabs": "7.21.0",
     "@react-navigation/native": "7.5.1",
     "@react-navigation/native-stack": "7.21.0",
@@ -24,11 +26,14 @@
     "expo-constants": "~18.0.14",
     "expo-crypto": "~15.0.9",
     "expo-dev-client": "~6.0.21",
+    "expo-device": "~8.0.10",
     "expo-intent-launcher": "~13.0.8",
     "expo-keep-awake": "~15.0.8",
+    "expo-notifications": "~0.32.17",
     "expo-secure-store": "~15.0.0",
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.0",
+    "expo-updates": "~29.0.20",
     "nyx-printer-react-native": "1.0.2",
     "react": "19.1.0",
     "react-native": "0.81.5",

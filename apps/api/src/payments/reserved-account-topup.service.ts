@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,6 +20,7 @@ import {
 } from '@prisma/client';
 
 import { PrismaService } from '../database/prisma.service';
+import { AgentInboxService } from '../agent-app/agent-inbox.service';
 import { AuditService } from '../audit/audit.service';
 import {
   WitmangoClientService,
@@ -98,6 +100,7 @@ export class ReservedAccountTopUpService {
     private readonly witmango: WitmangoClientService,
     private readonly config: ConfigService,
     private readonly audit: AuditService,
+    @Optional() private readonly inbox?: AgentInboxService,
   ) {}
 
   isReservedAccountEvent(event: MonnifyReservedAccountEvent): boolean {
@@ -552,6 +555,32 @@ export class ReservedAccountTopUpService {
       resource: { type: 'WalletFunding', id: fundingId },
       metadata: { ...detail, cbaTransactionId },
     });
+
+    // Tell the agent (customers are told elsewhere). Never part of the
+    // credit: a failure here must not touch the money already moved.
+    await this.notifyAgent(fundingId, detail).catch(() => undefined);
+  }
+
+  private async notifyAgent(
+    fundingId: string,
+    detail: { walletId: string; amountNgn: number },
+  ): Promise<void> {
+    if (!this.inbox) return;
+    const owner = await this.prisma.wallet.findUnique({
+      where: { walletId: detail.walletId },
+      select: { agentId: true },
+    });
+    if (!owner?.agentId) return;
+    await this.inbox.notify(
+      owner.agentId,
+      {
+        kind: 'TOP_UP',
+        title: 'Float topped up',
+        body: `₦${detail.amountNgn.toLocaleString('en-NG')} arrived in your Float by bank transfer.`,
+        data: { fundingId, amountNgn: detail.amountNgn },
+      },
+      `TOP_UP:${fundingId}`,
+    );
   }
 
   private async settle(

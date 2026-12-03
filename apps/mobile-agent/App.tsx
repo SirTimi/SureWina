@@ -1,6 +1,7 @@
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { AppShell } from './src/app-shell';
 import { AuthProvider } from './src/auth';
 import { AppNavigator } from './src/navigation';
 
@@ -14,7 +15,9 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <AuthProvider>
-        <AppNavigator />
+        <AppShell>
+          <AppNavigator />
+        </AppShell>
       </AuthProvider>
     </SafeAreaProvider>
   );

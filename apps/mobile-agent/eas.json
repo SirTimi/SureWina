@@ -8,7 +8,8 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
-      }
+      },
+      "environment": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -17,7 +18,9 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.surewina.com/v1"
-      }
+      },
+      "channel": "preview",
+      "environment": "preview"
     },
     "production": {
       "android": {
@@ -25,7 +28,9 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.surewina.com/v1"
-      }
+      },
+      "channel": "production",
+      "environment": "production"
     }
   }
 }

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AgentMe } from '@surewina/types';
+import { unregisterPush } from './push';
 import { api, authorized, checkApiConfiguration, SessionExpiredError } from './api';
 import { messageOf } from './format';
 import { clearSession, readSession, storeSession, type AgentSession } from './session';
@@ -79,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await unregisterPush();
     try {
       await authorized(async () => {
         const tokens = await readSession();

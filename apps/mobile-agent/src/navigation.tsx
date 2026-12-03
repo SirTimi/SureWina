@@ -10,6 +10,8 @@ import { Icon, type IconName } from './icons';
 import type { HomeStackParams } from './routes';
 import { AddBankAccountScreen } from './screens/AddBankAccountScreen';
 import { WalletScreen } from './screens/WalletScreen';
+import { EarningsScreen } from './screens/EarningsScreen';
+import { NotificationsScreen } from './screens/NotificationsScreen';
 import { WithdrawScreen } from './screens/WithdrawScreen';
 import { WithdrawalPinScreen } from './screens/WithdrawalPinScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -70,6 +72,8 @@ function HomeTab() {
       <HomeStack.Screen name="AddBankAccount" component={AddBankAccountScreen} />
       <HomeStack.Screen name="WithdrawalPin" component={WithdrawalPinScreen} />
       <HomeStack.Screen name="Sales" component={SalesScreen} />
+      <HomeStack.Screen name="Earnings" component={EarningsScreen} />
+      <HomeStack.Screen name="Notifications" component={NotificationsScreen} />
     </HomeStack.Navigator>
   );
 }

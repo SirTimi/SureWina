@@ -24,6 +24,7 @@ import { WithdrawalsModule } from './withdrawals/withdrawals.module';
 import { CbaReconciliationModule } from './reconciliation/cba-reconciliation.module';
 import {StorageModule} from './storage/storage.module';
 import { AgentOpsModule } from './agent-ops/agent-ops.module';
+import { AgentAppModule } from './agent-app/agent-app.module';
 import { AdminOpsModule } from './admin-ops/admin-ops.module';
 import { AccountModule } from './account/account.module'
 import { SettingsModule } from './config/settings.module'
@@ -69,6 +70,7 @@ import { WalletOnboardingModule } from './onboarding/wallet-onboarding.module';
     CbaReconciliationModule,
     StorageModule,
     AgentOpsModule,
+    AgentAppModule,
     AdminOpsModule,
     AccountModule,
     SettingsModule, 

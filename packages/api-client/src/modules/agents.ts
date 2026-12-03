@@ -37,6 +37,17 @@ export interface AgentSalePrint {
 
 // One agent's immutable record for one closed day. Mirrors
 // AgentRemittanceService.toView — keep the two in step.
+export interface AgentNotificationView {
+  notificationId: string;
+  // TOP_UP, RESULTS, MESSAGE, WITHDRAWAL
+  kind: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown> | null;
+  read: boolean;
+  createdAt: string;
+}
+
 export interface AgentDailyRecord {
   remittanceId: string;
   periodDate: string;
@@ -85,6 +96,38 @@ export class AgentsModule {
 
   async signOut(refreshToken?: string): Promise<void> {
     await this.client.post('/agents/auth/sign-out', { refreshToken });
+  }
+
+  // Agent app: this device's push token, the inbox, and kiosk unlock.
+  async registerDevice(input: { pushToken: string; platform: 'android' | 'ios'; appVersion?: string }): Promise<{ registered: boolean }> {
+    return this.client.post('/agent/devices', input);
+  }
+
+  async removeDevice(pushToken: string): Promise<{ removed: boolean }> {
+    return this.client.post('/agent/devices/remove', { pushToken });
+  }
+
+  async notifications(page = 1, pageSize = 20): Promise<{
+    notifications: AgentNotificationView[];
+    total: number; unread: number; page: number; pageSize: number;
+  }> {
+    return this.client.get('/agent/notifications', { query: { page, pageSize } });
+  }
+
+  async unreadNotifications(): Promise<{ unread: number }> {
+    return this.client.get('/agent/notifications/unread');
+  }
+
+  async markNotificationsRead(ids: string[] | 'all'): Promise<{ updated: number }> {
+    return this.client.post('/agent/notifications/read', ids === 'all' ? { all: true } : { ids });
+  }
+
+  async reportAppError(input: { message: string; stack?: string; appVersion?: string; updateId?: string; fatal?: boolean }): Promise<void> {
+    await this.client.post('/agent/app-errors', input);
+  }
+
+  async kioskUnlock(pin: string, terminal?: string): Promise<{ unlocked: boolean; minutes: number; until: string }> {
+    return this.client.post('/agent/kiosk/unlock', { pin, ...(terminal ? { terminal } : {}) });
   }
 
   async dashboard(): Promise<{

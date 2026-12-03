@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { Icon } from '../icons';
 import { api, authorized, SessionExpiredError } from '../api';
 import { useAuth } from '../auth';
 import { messageOf, naira } from '../format';
+import { onNotificationTap, registerForPush } from '../push';
 import { colors } from '../theme';
 import { Brand, ErrorText, Metric, shared } from '../ui';
 
@@ -21,6 +22,13 @@ export function HomeScreen() {
   const [sales, setSales] = useState<AgentSales['sales']>([]);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [unread, setUnread] = useState(0);
+
+  // Push: register this terminal once signed in; a tap opens the inbox.
+  useEffect(() => {
+    void registerForPush();
+    return onNotificationTap(() => navigation.navigate('Notifications'));
+  }, [navigation]);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -33,6 +41,9 @@ export function HomeScreen() {
       ]);
       setDashboard(summary);
       setSales(recent.sales);
+      void authorized(() => api.agents.unreadNotifications())
+        .then((r) => setUnread(r.unread))
+        .catch(() => undefined);
     } catch (cause) {
       if (cause instanceof SessionExpiredError) {
         expire(cause.message);
@@ -58,7 +69,20 @@ export function HomeScreen() {
       >
         <View style={styles.homeHeading}>
           <Brand />
-          <Text style={styles.agentIdentifier}>{agent.agentCode}</Text>
+          <View style={styles.headRight}>
+            <Text style={styles.agentIdentifier}>{agent.agentCode}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+              onPress={() => navigation.navigate('Notifications')}
+              style={styles.bell}
+            >
+              <Icon name={unread > 0 ? 'bell-badge-outline' : 'bell-outline'} size={26} />
+              {unread > 0 ? (
+                <View style={styles.badge}><Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text></View>
+              ) : null}
+            </Pressable>
+          </View>
         </View>
         <Text style={styles.greeting}>Hello, {agent.fullName.split(' ')[0]}.</Text>
         <Text style={shared.bodyCopy}>Here is how your SureWina business is doing today.</Text>
@@ -97,6 +121,20 @@ export function HomeScreen() {
               <Metric label="Sales made" value={String(dashboard.today.saleCount)} note="Transactions" />
             </View>
 
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Earnings and records"
+              onPress={() => navigation.navigate('Earnings')}
+              style={({ pressed }) => [styles.linkCard, pressed && styles.walletPressed]}
+            >
+              <View style={styles.linkIcon}><Icon name="chart-line" size={22} /></View>
+              <View style={styles.linkText}>
+                <Text style={styles.linkTitle}>Earnings and records</Text>
+                <Text style={styles.linkMeta}>Commission, sales by day and week, prizes paid</Text>
+              </View>
+              <Icon name="chevron-right" size={22} color={colors.muted} />
+            </Pressable>
+
             <View style={[styles.sellingCard, dashboard.selling.isOpen ? styles.sellingOpen : styles.sellingClosed]}>
               <View style={styles.sellingIndicator} />
               <View style={styles.sellingContent}>
@@ -114,13 +152,13 @@ export function HomeScreen() {
             </View>
 
             {dashboard.legacyRemittance.totalOwedNgn > 0 ? (
-              <View style={styles.legacyCard}>
+              <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Earnings')} style={styles.legacyCard}>
                 <Text style={styles.legacyTitle}>Historical balance</Text>
                 <Text style={styles.legacyText}>
                   {naira(dashboard.legacyRemittance.totalOwedNgn)} from the old remittance model.
-                  Current prepaid sales remain separate.
+                  Current prepaid sales remain separate. Tap to settle it from your wallet.
                 </Text>
-              </View>
+              </Pressable>
             ) : null}
 
             <View style={shared.sectionHeading}>
@@ -169,6 +207,21 @@ const styles = StyleSheet.create({
   walletFootnote: { color: '#E1EAFE', fontSize: 12, flex: 1 },
   walletOpen: { color: colors.yellow, fontSize: 12, fontWeight: '800' },
   walletPressed: { opacity: 0.9 },
+  linkCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 17,
+    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white,
+  },
+  linkIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#E8EFFB', alignItems: 'center', justifyContent: 'center' },
+  linkText: { flex: 1, gap: 2 },
+  linkTitle: { fontSize: 15, fontWeight: '800', color: colors.blueDark },
+  linkMeta: { fontSize: 12, color: colors.muted },
+  headRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  bell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
+    backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center',
+  },
+  badgeText: { color: colors.white, fontSize: 10, fontWeight: '900' },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4, paddingLeft: 8 },
   sectionAside: { fontSize: 11, color: colors.muted, fontWeight: '700' },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11 },
