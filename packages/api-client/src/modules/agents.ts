@@ -98,7 +98,7 @@ export class AgentsModule {
     await this.client.post('/agents/auth/sign-out', { refreshToken });
   }
 
-  // Agent app: this device's push token, the inbox, and kiosk unlock.
+  // Agent app: this device's push token, the inbox, crash reports.
   async registerDevice(input: { pushToken: string; platform: 'android' | 'ios'; appVersion?: string }): Promise<{ registered: boolean }> {
     return this.client.post('/agent/devices', input);
   }
@@ -126,9 +126,6 @@ export class AgentsModule {
     await this.client.post('/agent/app-errors', input);
   }
 
-  async kioskUnlock(pin: string, terminal?: string): Promise<{ unlocked: boolean; minutes: number; until: string }> {
-    return this.client.post('/agent/kiosk/unlock', { pin, ...(terminal ? { terminal } : {}) });
-  }
 
   async dashboard(): Promise<{
     agent: {

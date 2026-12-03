@@ -46,23 +46,6 @@ export class MarkReadDto {
   ids?: string[];
 }
 
-export class KioskUnlockDto {
-  @IsString()
-  @Matches(/^\d{4,8}$/, { message: 'The supervisor PIN is 4 to 8 digits' })
-  pin!: string;
-
-  @IsOptional()
-  @IsString()
-  @Length(1, 64)
-  terminal?: string;
-}
-
-export class SetKioskPinDto {
-  @IsString()
-  @Matches(/^\d{6,8}$/, { message: 'The supervisor PIN must be 6 to 8 digits' })
-  pin!: string;
-}
-
 export class AgentMessageDto {
   @IsString()
   @Length(3, 120)

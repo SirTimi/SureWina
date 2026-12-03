@@ -2,7 +2,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'rea
 import { colors } from './theme';
 
 const MARK = require('../assets/mark.png');
-const MARK_RATIO = 576 / 619; // width / height of the gift-box mark
+const MARK_RATIO = 596 / 642; // width / height of the gift-box mark
 
 // The SureWina gift box with the AGENT tag. `size` is the box height.
 export function Brand({ size = 34 }: { size?: number; inverted?: boolean }) {

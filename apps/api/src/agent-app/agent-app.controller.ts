@@ -3,11 +3,9 @@ import { AgentJwtGuard } from '../agent-auth/guards/agent-jwt.guard';
 import { CurrentAgent } from '../agent-auth/guards/current-agent.decorator';
 import { AgentJwtPayload } from '../agent-auth/agent-auth.types';
 import { AgentInboxService } from './agent-inbox.service';
-import { KioskService } from './kiosk.service';
-import { AppErrorDto, KioskUnlockDto, ListQueryDto, MarkReadDto, RegisterDeviceDto, RemoveDeviceDto } from './dto';
+import { AppErrorDto, ListQueryDto, MarkReadDto, RegisterDeviceDto, RemoveDeviceDto } from './dto';
 
-// The agent app's own endpoints: push devices, the inbox, and unlocking
-// the terminal with the supervisor PIN.
+// The agent app's own endpoints: push devices, the inbox, crash reports.
 @Controller('agent')
 @UseGuards(AgentJwtGuard)
 export class AgentAppController {
@@ -17,7 +15,6 @@ export class AgentAppController {
 
   constructor(
     private readonly inbox: AgentInboxService,
-    private readonly kiosk: KioskService,
   ) {}
 
   @Post('devices')
@@ -60,10 +57,5 @@ export class AgentAppController {
         `update=${dto.updateId ?? 'embedded'}: ${dto.message}` +
         (dto.stack ? `\n${dto.stack}` : ''),
     );
-  }
-
-  @Post('kiosk/unlock')
-  unlock(@CurrentAgent() agent: AgentJwtPayload, @Body() dto: KioskUnlockDto) {
-    return this.kiosk.unlock(agent.sub, dto.pin, dto.terminal);
   }
 }

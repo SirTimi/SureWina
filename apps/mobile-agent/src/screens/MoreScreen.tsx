@@ -4,9 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Updates from 'expo-updates';
-import { messageOf } from '../format';
-import { lockNow, supervisorUnlock, useKioskStatus } from '../kiosk';
-import { SessionExpiredError } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from '../icons';
 import { colors } from '../theme';
@@ -17,29 +14,11 @@ const PACKAGE = Constants.expoConfig?.android?.package ?? 'com.surewina.agent';
 // Who is signed in on this terminal, starting the app on power-on, the app
 // version (for support calls), and sign-out.
 export function MoreScreen() {
-  const { agent, signOut, expire } = useAuth();
+  const { agent, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
-  const kiosk = useKioskStatus();
-  const [supervisorPin, setSupervisorPin] = useState('');
-  const [unlocking, setUnlocking] = useState(false);
-  const [kioskError, setKioskError] = useState<string | null>(null);
   const [updateNote, setUpdateNote] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
-
-  const unlock = async () => {
-    setUnlocking(true);
-    setKioskError(null);
-    try {
-      await supervisorUnlock(supervisorPin);
-    } catch (cause) {
-      if (cause instanceof SessionExpiredError) { expire(cause.message); return; }
-      setKioskError(messageOf(cause, 'Could not unlock the terminal. Try again.'));
-    } finally {
-      setSupervisorPin('');
-      setUnlocking(false);
-    }
-  };
 
   const checkUpdate = async () => {
     setCheckingUpdate(true);
@@ -119,45 +98,6 @@ export function MoreScreen() {
           </>
         ) : null}
 
-        {kiosk.managed ? (
-          <>
-            <Text style={[shared.sectionTitle, styles.sectionGap]}>Supervisor</Text>
-            <View style={[shared.card, styles.setup]}>
-              {kiosk.unlockedUntil > Date.now() ? (
-                <>
-                  <Text style={styles.setupText}>
-                    Unlocked until {new Date(kiosk.unlockedUntil).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}.
-                    The terminal locks itself again after that.
-                  </Text>
-                  <TextButton label="Lock now" onPress={() => { void lockNow(); }} />
-                </>
-              ) : (
-                <>
-                  <Text style={styles.setupText}>
-                    This terminal is locked to SureWina. A field supervisor can unlock it for 15 minutes with the supervisor PIN.
-                  </Text>
-                  <TextInput
-                    value={supervisorPin}
-                    onChangeText={(t) => setSupervisorPin(t.replace(/\D/g, ''))}
-                    placeholder="Supervisor PIN"
-                    placeholderTextColor="#9AA0A8"
-                    keyboardType="number-pad"
-                    secureTextEntry
-                    maxLength={8}
-                    style={styles.pin}
-                  />
-                  {kioskError ? <Text style={styles.settingsError}>{kioskError}</Text> : null}
-                  <TextButton
-                    label={unlocking ? 'Checking…' : 'Unlock for 15 minutes'}
-                    disabled={unlocking || supervisorPin.length < 6}
-                    onPress={() => { void unlock(); }}
-                  />
-                </>
-              )}
-            </View>
-          </>
-        ) : null}
-
         <Text style={[shared.sectionTitle, styles.sectionGap]}>App updates</Text>
         <View style={[shared.card, styles.setup]}>
           <Text style={styles.setupText}>
@@ -220,10 +160,6 @@ const styles = StyleSheet.create({
   stepTitle: { fontSize: 14, fontWeight: '800', color: colors.blueDark },
   stepDetail: { fontSize: 12, color: colors.muted },
   settingsError: { fontSize: 12, color: colors.danger, paddingVertical: 6 },
-  pin: {
-    height: 50, borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white,
-    paddingHorizontal: 15, fontSize: 18, letterSpacing: 4, color: colors.text,
-  },
   body: { padding: 20, paddingBottom: 40, gap: 8 },
   title: { fontSize: 29, fontWeight: '800', letterSpacing: -1, color: colors.blueDark, marginBottom: 12 },
   list: { paddingVertical: 4 },

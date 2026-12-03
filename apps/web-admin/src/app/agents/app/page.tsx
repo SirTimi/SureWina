@@ -1,25 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { KeyRound, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import type { AdminAgentMessage, AdminDrawStates } from '@surewina/api-client';
 import { AdminShell } from '@/components/admin-shell';
 import { PageHeader } from '@/components/page-header';
 import { SectionCard } from '@/components/section-card';
 import { api } from '@/lib/api';
 
-// The agent app: messages to agents (in the app's inbox and as a push
-// notification on their terminal), and the supervisor PIN that unlocks a
-// terminal from kiosk mode for 15 minutes.
+// The agent app: messages to agents, shown in the app's inbox and as a
+// push notification on their terminal.
 
 export default function AgentAppPage() {
-  return <AdminShell>{(session) => <Body isSuper={session.tier === 'SUPER_ADMIN'} />}</AdminShell>;
+  return <AdminShell>{() => <Body />}</AdminShell>;
 }
 
-function Body({ isSuper }: { isSuper: boolean }) {
+function Body() {
   const [messages, setMessages] = useState<AdminAgentMessage[] | null>(null);
   const [states, setStates] = useState<AdminDrawStates | null>(null);
-  const [pin, setPin] = useState<{ set: boolean; updatedAt: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -28,13 +26,9 @@ function Body({ isSuper }: { isSuper: boolean }) {
   const [stateCode, setStateCode] = useState('');
   const [sending, setSending] = useState(false);
 
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [savingPin, setSavingPin] = useState(false);
 
   const load = () => {
     api.admin.agentMessages().then((r) => setMessages(r.messages)).catch((e) => setError(message(e)));
-    api.admin.kioskPinStatus().then(setPin).catch((e) => setError(message(e)));
     api.admin.drawStates().then(setStates).catch(() => setStates(null));
   };
 
@@ -59,23 +53,6 @@ function Body({ isSuper }: { isSuper: boolean }) {
     }
   };
 
-  const savePin = async () => {
-    setSavingPin(true);
-    setError(null);
-    setNotice(null);
-    try {
-      setPin(await api.admin.setKioskPin(newPin));
-      setNewPin('');
-      setConfirmPin('');
-      setNotice('Supervisor PIN saved. Share it only with field supervisors, in person.');
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setSavingPin(false);
-    }
-  };
-
-  const pinValid = /^\d{6,8}$/.test(newPin) && newPin === confirmPin;
   const activeStates = (states?.states ?? []).filter((s) => s.active);
 
   return (
@@ -83,7 +60,7 @@ function Body({ isSuper }: { isSuper: boolean }) {
       <PageHeader
         eyebrow="Agents"
         title="Agent app"
-        description="Send a message to agents' terminals, and set the supervisor PIN that unlocks a terminal from kiosk mode."
+        description="Send a message to agents. It appears in the agent app's inbox and as a notification on their terminal."
         breadcrumbs={[{ label: 'Admin', href: '/' }, { label: 'Agents', href: '/agents' }, { label: 'Agent app' }]}
       />
       <div className="mx-auto max-w-[1000px] space-y-4 px-6 py-5">
@@ -144,37 +121,6 @@ function Body({ isSuper }: { isSuper: boolean }) {
           )}
         </SectionCard>
 
-        <SectionCard title="Terminal supervisor PIN">
-          <div className="space-y-3 text-sm text-slate-600">
-            <p>
-              Terminals run in kiosk mode: agents cannot leave the SureWina app. A field supervisor enters this PIN on the
-              terminal (Account, then Supervisor unlock) to unlock it for 15 minutes, for example to change Wi-Fi. Every
-              unlock and every wrong PIN is in the audit log; five wrong tries block that agent for 15 minutes.
-            </p>
-            <p className="flex items-center gap-2 font-bold text-[#0B1220]">
-              <KeyRound className="h-4 w-4" />
-              {pin === null ? 'Checking…' : pin.set ? `Set${pin.updatedAt ? `, last changed ${new Date(pin.updatedAt).toLocaleString('en-NG')}` : ''}` : 'Not set yet: terminals cannot be unlocked'}
-            </p>
-            {isSuper ? (
-              <div className="flex flex-wrap items-end gap-2">
-                <label>
-                  <span className={label}>New PIN (6 to 8 digits)</span>
-                  <input value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))} type="password" inputMode="numeric" maxLength={8} className={input} />
-                </label>
-                <label>
-                  <span className={label}>Type it again</span>
-                  <input value={confirmPin} onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))} type="password" inputMode="numeric" maxLength={8} className={input} />
-                </label>
-                <button type="button" disabled={!pinValid || savingPin} onClick={() => void savePin()} className={primaryButton}>
-                  {savingPin ? 'Saving…' : pin?.set ? 'Change PIN' : 'Set PIN'}
-                </button>
-                {confirmPin.length >= 6 && newPin !== confirmPin && <span className="text-xs text-red-600">The two PINs do not match.</span>}
-              </div>
-            ) : (
-              <p className="text-xs text-slate-500">Only a Super Admin can set or change the supervisor PIN.</p>
-            )}
-          </div>
-        </SectionCard>
       </div>
     </>
   );

@@ -41,11 +41,7 @@ export class SettingsAdminController {
 
   @Get()
   async list() {
-    // Secrets (the kiosk supervisor PIN hash) are not settings to show.
-    const rows = await this.prisma.systemSetting.findMany({
-      where: { NOT: { key: { startsWith: 'KIOSK_' } } },
-      orderBy: { key: 'asc' },
-    });
+    const rows = await this.prisma.systemSetting.findMany({ orderBy: { key: 'asc' } });
     return {
       settings: rows.map((s) => ({
         key: s.key,
@@ -65,7 +61,7 @@ export class SettingsAdminController {
     @CurrentAdmin() admin: AdminJwtPayload,
   ) {
     const existing = await this.prisma.systemSetting.findUnique({ where: { key } });
-    if (!existing || key.startsWith('KIOSK_')) throw new NotFoundException('Unknown setting'); // no creating new keys via API
+    if (!existing) throw new NotFoundException('Unknown setting'); // no creating new keys via API
 
     const updated = await this.prisma.systemSetting.update({
       where: { key },

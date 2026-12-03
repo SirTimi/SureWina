@@ -6,12 +6,11 @@ import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { api, authorized } from './api';
 import { Icon } from './icons';
-import { useKioskGuard } from './kiosk';
 import { colors } from './theme';
 import { PrimaryButton } from './ui';
 
 // What wraps the whole app: crash reporting and a restart screen, the
-// offline banner, and the kiosk guard.
+// offline banner.
 
 function report(error: unknown, fatal: boolean) {
   const e = error instanceof Error ? error : new Error(String(error));
@@ -80,17 +79,11 @@ function OfflineBanner() {
   );
 }
 
-function KioskGuard() {
-  useKioskGuard();
-  return null;
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <CrashScreen>
       {children}
       <OfflineBanner />
-      <KioskGuard />
     </CrashScreen>
   );
 }

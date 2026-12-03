@@ -1,6 +1,4 @@
-import { ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 import { AgentPushService } from '../../worker/src/agent-push.service';
-import { KioskService, KIOSK_PIN_KEY } from '../src/agent-app/kiosk.service';
 import { AgentInboxService } from '../src/agent-app/agent-inbox.service';
 
 type Row = Record<string, any>;
@@ -111,51 +109,5 @@ describe('Agent inbox', () => {
     await expect(inbox.notify('agent-1', notice, 'TOP_UP:f1')).resolves.toBeUndefined();
     await expect(inbox.notify('agent-1', notice, 'TOP_UP:f1')).resolves.toBeUndefined();
     await expect(inbox.notify('agent-1', notice, 'TOP_UP:f2')).resolves.toBeUndefined();
-  });
-});
-
-describe('Kiosk supervisor PIN', () => {
-  // scrypt is deliberately slow; under a full parallel run it can pass 5s.
-  jest.setTimeout(30_000);
-
-  function harness(pinHash: string | null) {
-    const audit = { write: jest.fn(async () => undefined) };
-    const prisma = {
-      systemSetting: {
-        findUnique: jest.fn(async () => (pinHash ? { key: KIOSK_PIN_KEY, value: pinHash, updatedAt: new Date() } : null)),
-      },
-    };
-    return { kiosk: new KioskService(prisma as any, audit as any), audit };
-  }
-
-  it('stores only a hash, and checks a PIN against it', async () => {
-    const hash = await KioskService.hash('482915');
-    expect(hash).not.toContain('482915');
-    expect(await KioskService.verify('482915', hash)).toBe(true);
-    expect(await KioskService.verify('482916', hash)).toBe(false);
-    expect(await KioskService.verify('482915', 'garbage')).toBe(false);
-  });
-
-  it('unlocks for 15 minutes with the right PIN, audited', async () => {
-    const h = harness(await KioskService.hash('482915'));
-    const result = await h.kiosk.unlock('agent-1', '482915', 'T-01');
-    expect(result.unlocked).toBe(true);
-    expect(result.minutes).toBe(15);
-    expect(h.audit.write).toHaveBeenCalledWith(expect.objectContaining({ action: 'KIOSK_UNLOCKED' }));
-  });
-
-  it('locks the agent out after five wrong PINs, even if the sixth is right', async () => {
-    const h = harness(await KioskService.hash('482915'));
-    for (let i = 0; i < 5; i++) {
-      await expect(h.kiosk.unlock('agent-1', '000000')).rejects.toBeInstanceOf(ForbiddenException);
-    }
-    await expect(h.kiosk.unlock('agent-1', '482915')).rejects.toThrow('Too many wrong supervisor PINs');
-    // Another agent is not affected.
-    await expect(h.kiosk.unlock('agent-2', '482915')).resolves.toMatchObject({ unlocked: true });
-  });
-
-  it('says so when no PIN has been set', async () => {
-    const h = harness(null);
-    await expect(h.kiosk.unlock('agent-1', '482915')).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 });

@@ -1,7 +1,8 @@
 // Publishes an over-the-air update (JavaScript and images only) to the
 // terminals on one channel. Native changes (new packages, app.json
-// plugins, permissions) still need a new build; the fingerprint runtime
-// version keeps an update from reaching a build it does not fit.
+// plugins, permissions) still need a new build. The runtime version is the
+// app version: an update only reaches builds of that version, so bump
+// "version" in app.json with every new build.
 //
 //   pnpm run update preview "Fix the receipt layout"
 //   pnpm run update production "Fix the receipt layout"

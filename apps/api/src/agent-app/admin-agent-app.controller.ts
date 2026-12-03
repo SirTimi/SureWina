@@ -1,20 +1,17 @@
-import { Body, Controller, Get, Post, Put, UseGuards } from '@nestjs/common';
-import { AdminRole, AdminTier, AuditActorType, AuditSeverity } from '@prisma/client';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { AdminRole, AuditActorType, AuditSeverity } from '@prisma/client';
 import { AdminJwtGuard } from '../admin-auth/guards/admin-jwt.guard';
 import { AdminRoleGuard } from '../admin-auth/guards/admin-role.guard';
 import { AdminTierGuard } from '../admin-auth/guards/admin-tier.guard';
 import { AdminRoles } from '../admin-auth/decorators/admin-roles.decorator';
-import { MinTier } from '../admin-auth/decorators/min-tier.decorator';
 import { CurrentAdmin } from '../admin-auth/guards/current-admin.decorator';
 import { AdminJwtPayload } from '../admin-auth/admin-auth.types';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../database/prisma.service';
 import { AgentInboxService } from './agent-inbox.service';
-import { KioskService } from './kiosk.service';
-import { AgentMessageDto, SetKioskPinDto } from './dto';
+import { AgentMessageDto } from './dto';
 
-// Admin side of the agent app: messages to agents, and the terminals'
-// supervisor PIN.
+// Admin side of the agent app: messages to agents.
 @Controller('admin/agent-app')
 @UseGuards(AdminJwtGuard, AdminRoleGuard, AdminTierGuard)
 @AdminRoles(AdminRole.OPERATOR)
@@ -22,7 +19,6 @@ export class AdminAgentAppController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly inbox: AgentInboxService,
-    private readonly kiosk: KioskService,
     private readonly audit: AuditService,
   ) {}
 
@@ -72,14 +68,4 @@ export class AdminAgentAppController {
     };
   }
 
-  @Get('kiosk')
-  kioskStatus() {
-    return this.kiosk.isPinSet();
-  }
-
-  @MinTier(AdminTier.SUPER)
-  @Put('kiosk/supervisor-pin')
-  setPin(@CurrentAdmin() admin: AdminJwtPayload, @Body() dto: SetKioskPinDto) {
-    return this.kiosk.setPin(admin.sub, dto.pin);
-  }
 }

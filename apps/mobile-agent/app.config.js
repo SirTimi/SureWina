@@ -2,7 +2,7 @@
 //
 // Push notifications on Android need Firebase's google-services.json. It is
 // not committed: upload it once as an EAS file secret named
-// GOOGLE_SERVICES_JSON (see docs/AGENT_APP_PUSH_AND_KIOSK.md), or place it
+// GOOGLE_SERVICES_JSON (see docs/AGENT_APP_PUSH_AND_UPDATES.md), or place it
 // next to this file for a local build. Without it the app still builds and
 // runs; notices then reach agents only through the in-app inbox.
 

@@ -59,7 +59,7 @@ export function OfflineScreen() {
 
 const styles = StyleSheet.create({
   splash: { backgroundColor: colors.white },
-  loadingLogo: { width: 120, height: 120 * 619 / 576 },
+  loadingLogo: { width: 120, height: 120 * 642 / 596 },
   loadingBody: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingBelow: { position: 'absolute', top: '58%', left: 0, right: 0, alignItems: 'center' },
   loadingCaption: { color: colors.blueDark, fontSize: 11, letterSpacing: 2, marginTop: 16, fontWeight: '700' },

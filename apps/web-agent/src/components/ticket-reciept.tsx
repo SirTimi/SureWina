@@ -53,7 +53,7 @@ export function TicketReceipt({
       <div className="head">
         {/* Colour raster on a 1-bit print head: this will dither. Replace
             with a pure black-and-white asset when one exists. */}
-        <img className="logo" src="/surewina-icon.webp" alt="" />
+        <img className="logo" src="/surewina-mark-print.png" alt="" />
         <div className="brand">SUREWINA</div>
         <div className="game">{sale.drawName.toUpperCase()}</div>
       </div>

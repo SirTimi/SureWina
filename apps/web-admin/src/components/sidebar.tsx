@@ -168,7 +168,7 @@ const navGroups: Array<{
         label: 'Agent app',
         href: '/agents/app',
         icon: Smartphone,
-        help: 'Messages to agents, and the supervisor PIN that unlocks terminals',
+        help: 'Send messages to agents\' terminals',
         permission: 'VIEW_AGENTS',
         roles: ['OPERATOR'],
       },
